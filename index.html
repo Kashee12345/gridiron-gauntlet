@@ -267,6 +267,15 @@ a{color:var(--gold)}
 .chooser-item{display:flex;justify-content:space-between;align-items:center;padding:9px 12px;border:1px solid var(--border);border-radius:8px;margin-bottom:6px;cursor:pointer;background:var(--panel2);font-size:15px}
 .chooser-item:hover{border-color:var(--gold)}
 .po-badge{font-family:var(--font-read);font-size:14px;background:#3a2c12;border:1px solid var(--gold-deep);color:var(--gold);padding:1px 9px;border-radius:10px;display:inline-block}
+.matchup.tappable{cursor:pointer;transition:.12s}
+.matchup.tappable:hover{border-color:var(--gold)}
+.box-head{display:flex;justify-content:space-between;gap:10px;font-family:var(--font-disp);font-size:17px;color:var(--gold);margin:10px 0 6px}
+.box-row{display:grid;grid-template-columns:40px 1fr 40px 1fr 40px;align-items:center;gap:5px;font-family:var(--font-read);font-size:15px;padding:4px 0;border-bottom:1px dashed var(--border)}
+.box-row.win{background:rgba(255,210,63,.06)}
+.box-pts{font-family:var(--font-disp);font-size:16px;color:var(--gold);text-align:center}
+.box-pl{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.box-pl.r{text-align:right}
+.box-slot{text-align:center;font-size:10px;color:var(--chalk-dim);text-transform:uppercase;letter-spacing:.5px}
 </style>
 </head>
 <body>
@@ -1012,17 +1021,30 @@ const UI={
       '<button class="btn ghost sm" '+(vw>=totalWk?'disabled':'')+' onclick="UI.viewWeek('+(vw+1)+')">Next ▶</button></div>';
     if(lg.season.done&&lg.season.champion){const cm=lg.managers.find(m=>m.id===lg.season.champion);
       html+='<div class="okbox" style="margin-bottom:10px">🏆 Champion: <b>'+esc(cm?cm.name:'')+'</b> <button class="btn gold sm" style="margin-left:8px" onclick="UI.replayChampion()">Replay crowning</button></div>';}
-    if(lg.mock && !lg.season.done && lg.commissioner===App.me.id){
-      html+='<div class="row" style="margin-bottom:12px"><button class="btn gold sm" onclick="UI.simWeek()">🎲 Sim &amp; score week '+curWk+' → next</button>'+
-        '<button class="btn ghost sm" onclick="UI.autoSimSeason()">⏩ Auto-sim to champion</button></div>';}
+    // commissioner flow: SCORE the current week → review → NEXT WEEK (separate, deliberate steps)
+    if(!lg.season.done && lg.commissioner===App.me.id){
+      const curScored=!!lg.season.results[curWk-1];
+      const finalRound=lg.season.playoffs&&lg.season.playoffs.active&&lg.season.playoffs.round==='final';
+      html+='<div class="row" style="justify-content:center;margin-bottom:12px">';
+      if(!curScored){
+        if(lg.mock)html+='<button class="btn gold sm" onclick="UI.simWeek()">🎲 Sim &amp; score Week '+curWk+'</button>';
+        else html+='<button class="btn gold sm" onclick="UI.scoreWeek()">✓ Score Week '+curWk+'</button>';
+      }else{
+        html+='<button class="btn gold sm" onclick="UI.nextWeek()">'+(finalRound?'🏆 Crown the Champion':'➡ Next Week ('+(curWk+1)+')')+'</button>';
+      }
+      if(lg.mock)html+='<button class="btn ghost sm" onclick="UI.autoSimSeason()">⏩ Auto-sim rest</button>';
+      html+='</div>';
+    }
+    if(res)html+='<p class="muted small center" style="margin-bottom:8px">Tap a matchup to see the box score.</p>';
     if(!games.length)html+='<p class="muted">No matchups.</p>';
     games.forEach(g=>{const A=lg.managers.find(m=>m.id===g.a),B=lg.managers.find(m=>m.id===g.b);
       const r=res?res.find(x=>x.a===g.a&&x.b===g.b):null;const aw=r&&r.as>r.bs,bw=r&&r.bs>r.as;
-      html+='<div class="matchup">'+(g.label?'<div class="po-badge" style="grid-column:1/-1;justify-self:center;margin-bottom:6px">'+esc(g.label)+'</div>':'')+
+      const tap=r?(' tappable" onclick="UI.openBox('+vw+',\''+g.a+'\',\''+g.b+'\')'):'';
+      html+='<div class="matchup'+tap+'">'+(g.label?'<div class="po-badge" style="grid-column:1/-1;justify-self:center;margin-bottom:6px">'+esc(g.label)+'</div>':'')+
         '<div class="mteam center" style="'+(bw?'opacity:.5':'')+'"><div>'+esc(A?A.name:'?')+(aw?' 👑':'')+'</div><div class="mscore">'+(r?r.as.toFixed(1):'–')+'</div></div>'+
         '<div class="vs">VS</div>'+
         '<div class="mteam center" style="'+(aw?'opacity:.5':'')+'"><div>'+esc(B?B.name:'?')+(bw?' 👑':'')+'</div><div class="mscore">'+(r?r.bs.toFixed(1):'–')+'</div></div></div>';});
-    if(!res&&!lg.season.done)html+='<p class="muted small">Scores appear once you enter (or sim) this week\'s stats and score the week.</p>';
+    if(!res&&!lg.season.done)html+='<p class="muted small">Scores appear once you score the week. Then review the box scores and click <b>Next Week</b>.</p>';
     html+='</div>';document.getElementById('sub-matchups').innerHTML=html;
   },
   viewWeek(w){UI._viewWeek=w;UI.renderMatchups();},
@@ -1035,19 +1057,20 @@ const UI={
   renderCommish(){
     const lg=App.league;
     if(lg.season.done){document.getElementById('sub-commish').innerHTML='<div class="panel"><h2>Season Complete</h2><div class="okbox">The champion has been crowned. Start fresh whenever you like.</div><button class="btn ghost sm" style="margin-top:12px" onclick="UI.resetToLobby()">Reset league to lobby</button></div>';return;}
-    const wk=lg.season.week;const games=UI.weekGames(lg);const stats=(lg.season.stats&&lg.season.stats[wk])||{};
+    const wk=lg.season.week;const curScored=!!lg.season.results[wk-1];const games=UI.weekGames(lg);const stats=(lg.season.stats&&lg.season.stats[wk])||{};
     const started=[];const seen={};
     games.forEach(g=>{[g.a,g.b].forEach(mid=>{const lineup=lg.season.lineups[mid]||{};ROSTER_SLOTS.forEach(slot=>{const pid=lineup[slot.key];if(pid&&!seen[pid]){seen[pid]=true;started.push({pid:pid,mid:mid});}});});});
     const posOrder={QB:0,RB:1,WR:2,TE:3,K:4,DEF:5};
     started.sort((a,b)=>posOrder[POOL_BY_ID[a.pid].pos]-posOrder[POOL_BY_ID[b.pid].pos]);
     let html='<div class="panel"><h2>Commish · '+((lg.season.playoffs&&lg.season.playoffs.active)?'Playoffs':'Week '+wk)+'</h2>'+
       '<p class="muted small">Enter each started player\'s real UFL stats — fantasy points compute live. Then score the week to lock results and advance.</p>'+
-      '<div class="row" style="margin:10px 0"><button class="btn gold sm" onclick="UI.scoreWeek()">✓ SCORE WEEK</button>'+
+      '<div class="row" style="margin:10px 0"><button class="btn gold sm" '+(curScored?'disabled':'')+' onclick="UI.scoreWeek()">✓ Score Week '+wk+'</button>'+
+      '<button class="btn gold sm" '+(curScored?'':'disabled')+' onclick="UI.nextWeek()">➡ Next Week</button>'+
       '<button class="btn ghost sm" onclick="UI.simulateStats()">🎲 Auto-fill demo stats</button>'+
-      '<button class="btn ghost sm" onclick="UI.simWeek()">⏭ Sim &amp; score week</button>'+
-      '<button class="btn ghost sm" onclick="UI.autoSimSeason()">⏩ Auto-sim to champion</button>'+
+      (lg.mock?'<button class="btn ghost sm" onclick="UI.autoSimSeason()">⏩ Auto-sim rest</button>':'')+
       '<button class="btn ghost sm" onclick="UI.clearWeekStats()">Clear</button>'+
       '<button class="btn ghost sm" onclick="UI.resetToLobby()">Reset league</button></div>'+
+      (curScored?'<div class="okbox" style="margin-bottom:8px">Week '+wk+' is scored — review the box scores on the <b>Matchups</b> tab, then click <b>Next Week</b>.</div>':'')+
       '<div class="stat-grid" id="stat-grid">';
     started.forEach(it=>{const p=POOL_BY_ID[it.pid];const s=stats[it.pid]||{};const mgr=lg.managers.find(m=>m.id===it.mid);
       const fields=(STAT_FIELDS[p.pos]||[]).map(f=>'<div class="stat-fld"><label>'+f[1]+'</label><input type="number" inputmode="numeric" data-pid="'+it.pid+'" data-key="'+f[0]+'" value="'+(s[f[0]]!=null?s[f[0]]:'')+'" oninput="UI.onStatInput(this)"></div>').join('');
@@ -1142,14 +1165,46 @@ UI.advanceWeek=function(l){var rw=l.season.schedule.length;
   if(po.round==='semis'){var w=last.map(function(g){return g.as>=g.bs?g.a:g.b;});po.round='final';po.games=[{a:w[0],b:w[1],label:'Championship',playoff:true}];l.season.week++;return;}
   if(po.round==='final'){var g=last[0];if(g)l.season.champion=(g.as>=g.bs?g.a:g.b);l.season.done=true;}
 };
+// Score the current week ONLY (no advance) — players review scores/box scores, then click Next Week
 UI.scoreWeek=function(){
   var localStats=App.league.season.stats||{};
   Store.mutate(App.code,function(l){
     l.season.stats=localStats;var wk=l.season.week;var stats=localStats[wk]||{};var games=UI.weekGames(l);
-    var res=games.map(function(g){var A=UI.lineupScore(l,g.a,stats),B=UI.lineupScore(l,g.b,stats);return {a:g.a,b:g.b,as:A.total,bs:B.total,label:g.label||null,playoff:!!g.playoff};});
-    l.season.results[wk-1]=res;UI.advanceWeek(l);return l;
-  }).then(function(){ UI._commishBuilt=false; UI._viewWeek=(App.league.season.results||[]).filter(Boolean).length||App.league.season.week; UI.setTab('matchups'); });
-  // week-scored + champion cinematics fire from onLeague() for all clients
+    var res=games.map(function(g){var A=UI.lineupScore(l,g.a,stats),B=UI.lineupScore(l,g.b,stats);
+      var r={a:g.a,b:g.b,as:A.total,bs:B.total,label:g.label||null,playoff:!!g.playoff,lu:{}};
+      r.lu[g.a]=Object.assign({},l.season.lineups[g.a]||{}); r.lu[g.b]=Object.assign({},l.season.lineups[g.b]||{});
+      return r;});
+    l.season.results[wk-1]=res;return l;
+  }).then(function(){ UI._commishBuilt=false; UI._viewWeek=App.league.season.week; UI.setTab('matchups'); });
+  // "scores are in" cinematic fires from onLeague() when results count grows
+};
+// Advance to the next week / playoff round / champion — only after the current week is scored
+UI.nextWeek=function(){
+  var l=App.league;var wk=l.season.week;
+  if(!l.season.results[wk-1]){ toast('Score this week first.'); return; }
+  Store.mutate(App.code,function(ll){ UI.advanceWeek(ll); return ll; })
+    .then(function(){ UI._viewWeek=null; UI._commishBuilt=false; if(App.league.status==='season'&&!App.league.season.done)UI.setTab('matchups'); });
+  // champion cinematic fires from onLeague() if the final was just decided
+};
+// Box score: per-player points for a scored matchup
+UI.openBox=function(wk,aId,bId){
+  var l=App.league;var res=l.season.results[wk-1];if(!res)return;
+  var game=res.find(function(g){return g.a===aId&&g.b===bId;});if(!game)return;
+  var stats=(l.season.stats&&l.season.stats[wk])||{};
+  function side(mid){var lu=(game.lu&&game.lu[mid])||l.season.lineups[mid]||{};
+    return ROSTER_SLOTS.map(function(slot){var pid=lu[slot.key];var p=pid?POOL_BY_ID[pid]:null;var pts=(p&&stats[pid])?computePoints(p.pos,stats[pid]):0;return {slot:slot.label,p:p,pts:pts};});}
+  var A=l.managers.find(function(m){return m.id===aId;}),B=l.managers.find(function(m){return m.id===bId;});
+  var la=side(aId),lb=side(bId);var rows='';
+  for(var i=0;i<ROSTER_SLOTS.length;i++){var x=la[i],y=lb[i];var win=x.pts>y.pts?'a':(y.pts>x.pts?'b':'');
+    rows+='<div class="box-row"><span class="box-pts"'+(win==='a'?' style="filter:brightness(1.3)"':'')+'>'+x.pts.toFixed(1)+'</span>'+
+      '<span class="box-pl">'+(x.p?esc(x.p.name)+' <span class="pos-inline" style="color:var(--pos-'+(x.p.pos.toLowerCase())+')">'+x.p.pos+'</span>':'—')+'</span>'+
+      '<span class="box-slot">'+x.slot+'</span>'+
+      '<span class="box-pl r">'+(y.p?'<span class="pos-inline" style="color:var(--pos-'+(y.p.pos.toLowerCase())+')">'+y.p.pos+'</span> '+esc(y.p.name):'—')+'</span>'+
+      '<span class="box-pts"'+(win==='b'?' style="filter:brightness(1.3)"':'')+'>'+y.pts.toFixed(1)+'</span></div>';}
+  document.getElementById('modal-box').innerHTML='<h2 style="font-size:18px;color:var(--gold)">Week '+wk+' · Box Score</h2>'+
+    '<div class="box-head"><span>'+esc(A?A.name:'?')+' '+game.as.toFixed(1)+'</span><span style="text-align:right">'+game.bs.toFixed(1)+' '+esc(B?B.name:'?')+'</span></div>'+
+    rows+'<button class="btn ghost sm" style="margin-top:14px" onclick="document.getElementById(\'modal\').classList.remove(\'show\')">Close</button>';
+  document.getElementById('modal').classList.add('show');
 };
 UI.simulateStats=function(silent){
   var l=App.league;var wk=l.season.week;l.season.stats=l.season.stats||{};l.season.stats[wk]=l.season.stats[wk]||{};
@@ -1245,11 +1300,12 @@ UI.startMock=async function(fullAuto){
   setTimeout(function(){ UI.startDraft(); }, 250); // let the lobby fill flash, then kickoff
 };
 UI.toggleAutoMe=function(){ App.autoMe=!App.autoMe; var b=document.getElementById('autome-btn'); if(b)b.textContent='🤖 Auto-pick me: '+(App.autoMe?'ON':'OFF'); toast(App.autoMe?'Auto-pick ON — sit back and watch':'Auto-pick OFF — you are drafting'); };
-UI.simWeek=function(){ UI.simulateStats(true); UI.scoreWeek(); };
+UI.simWeek=function(){ UI.simulateStats(true); UI.scoreWeek(); }; // sim stats + score current week (no advance — you then click Next Week)
 UI.autoSimSeason=function(){
   var l=App.league; if(!l||l.status!=='season'||l.season.done)return;
-  UI.simulateStats(true); UI.scoreWeek();
-  setTimeout(function(){ if(App.league&&App.league.status==='season'&&!App.league.season.done) UI.autoSimSeason(); }, 3400);
+  var wk=l.season.week;
+  if(!l.season.results[wk-1]){ UI.simulateStats(true); UI.scoreWeek(); }  // score this week (cinematic + box scores)
+  setTimeout(function(){ UI.nextWeek(); setTimeout(function(){ UI.autoSimSeason(); },1500); }, 2900); // pause to watch, then advance
 };
 
 /* ---------- boot ---------- */
