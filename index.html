@@ -1,0 +1,1268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a1410">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>GRIDIRON GAUNTLET — UFL Fantasy</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Oswald:wght@400;600;700&family=Anton&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0a1410; --bg2:#0d1c14; --turf:#16331f; --turf2:#1d4329;
+  --line:#2e6b3f; --chalk:#f4f7f2; --chalk-dim:#aebbb0;
+  --gold:#ffd23f; --gold-bright:#ffe680; --gold-deep:#c89a1e;
+  --red:#e63946; --green:#4ade80; --blue:#56b4e6; --purple:#a06cd5;
+  --panel:#11241a; --panel2:#0e1d15; --border:#234a31;
+  --pos-qb:#e63946; --pos-rb:#4ade80; --pos-wr:#56b4e6; --pos-te:#f4a259; --pos-k:#a06cd5; --pos-def:#8d99ae;
+  --font-pixel:'Press Start 2P',monospace;
+  --font-read:'VT323',monospace;
+  --font-disp:'Anton',sans-serif;
+  --font-ui:'Oswald',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  background:radial-gradient(ellipse at 50% -10%,#163024 0%,var(--bg) 55%,#060d09 100%);
+  color:var(--chalk); font-family:var(--font-ui); overflow-x:hidden;
+  min-height:100vh; position:relative; letter-spacing:.3px;
+}
+/* CRT scanlines + vignette */
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:9000;
+  background:repeating-linear-gradient(0deg,rgba(0,0,0,.16) 0px,rgba(0,0,0,.16) 1px,transparent 1px,transparent 3px);
+  mix-blend-mode:multiply;opacity:.5}
+body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:9001;
+  background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.55) 100%)}
+.field-lines{position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.06;
+  background-image:repeating-linear-gradient(90deg,transparent 0,transparent 78px,var(--line) 78px,var(--line) 80px)}
+
+h1,h2,h3{font-family:var(--font-disp);letter-spacing:1px;text-transform:uppercase;font-weight:400}
+.pixel{font-family:var(--font-pixel)}
+button{font-family:var(--font-ui);cursor:pointer;border:none;color:inherit;font-weight:600}
+.btn{background:linear-gradient(180deg,var(--turf2),var(--turf));border:2px solid var(--line);
+  color:var(--chalk);padding:12px 22px;border-radius:8px;font-size:15px;text-transform:uppercase;
+  letter-spacing:1px;transition:.15s;box-shadow:0 3px 0 #0a1a10}
+.btn:hover{transform:translateY(-1px);border-color:var(--gold);box-shadow:0 4px 0 #0a1a10,0 0 18px rgba(255,210,63,.25)}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 #0a1a10}
+.btn.gold{background:linear-gradient(180deg,var(--gold-bright),var(--gold));color:#2a2106;border-color:var(--gold-deep);box-shadow:0 3px 0 #8a6a14}
+.btn.gold:hover{box-shadow:0 4px 0 #8a6a14,0 0 22px rgba(255,210,63,.5)}
+.btn.sm{padding:7px 12px;font-size:12px;border-radius:6px;box-shadow:0 2px 0 #0a1a10}
+.btn.ghost{background:transparent;border-color:var(--border)}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none!important;box-shadow:0 3px 0 #0a1a10!important;border-color:var(--border)!important}
+input,select{font-family:var(--font-ui);background:var(--panel2);border:2px solid var(--border);color:var(--chalk);
+  padding:11px 13px;border-radius:7px;font-size:15px;width:100%;outline:none;transition:.15s}
+input:focus,select:focus{border-color:var(--gold)}
+label{display:block;font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--chalk-dim);margin:0 0 5px 2px}
+
+.screen{display:none;min-height:100vh;position:relative;z-index:1}
+.screen.active{display:block}
+.wrap{max-width:1080px;margin:0 auto;padding:20px 16px 80px}
+
+/* ===== TITLE ===== */
+#screen-title{display:none;align-items:center;justify-content:center;text-align:center;padding:24px}
+#screen-title.active{display:flex;flex-direction:column}
+.aurora{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+.blob{position:absolute;border-radius:50%;filter:blur(70px);opacity:.4;mix-blend-mode:screen}
+.blob.b1{width:480px;height:480px;background:#1f8a4c;top:-120px;left:-80px;animation:drift1 18s ease-in-out infinite}
+.blob.b2{width:420px;height:420px;background:#c89a1e;bottom:-120px;right:-60px;animation:drift2 22s ease-in-out infinite}
+.blob.b3{width:360px;height:360px;background:#2a6fb0;top:30%;left:55%;animation:drift3 26s ease-in-out infinite}
+@keyframes drift1{50%{transform:translate(120px,80px) scale(1.15)}}
+@keyframes drift2{50%{transform:translate(-100px,-70px) scale(1.2)}}
+@keyframes drift3{50%{transform:translate(-90px,60px) scale(.9)}}
+.title-card{position:relative;z-index:2;animation:fadeUp 1s ease both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:translateY(0)}}
+.logo{font-family:var(--font-disp);font-size:clamp(44px,11vw,108px);line-height:.92;letter-spacing:2px;
+  background:linear-gradient(180deg,#fff,var(--gold) 55%,var(--gold-deep));-webkit-background-clip:text;background-clip:text;
+  color:transparent;filter:drop-shadow(0 4px 0 rgba(0,0,0,.4)) drop-shadow(0 0 26px rgba(255,210,63,.35));
+  text-shadow:0 0 1px rgba(255,210,63,.2)}
+.logo .sub{display:block;font-family:var(--font-pixel);font-size:clamp(9px,2.2vw,14px);letter-spacing:4px;
+  -webkit-text-fill-color:var(--green);margin-top:10px;filter:drop-shadow(0 0 8px rgba(74,222,128,.5))}
+.tag{font-family:var(--font-read);font-size:clamp(18px,3vw,26px);color:var(--chalk-dim);margin:8px 0 4px;letter-spacing:2px}
+.divider{height:3px;width:0;margin:18px auto;background:linear-gradient(90deg,transparent,var(--gold),transparent);
+  animation:sweep 1.4s .5s ease both;max-width:420px}
+@keyframes sweep{to{width:100%}}
+.start-prompt{font-family:var(--font-pixel);font-size:13px;color:var(--gold);margin-top:6px;animation:pulseP 1.6s infinite}
+@keyframes pulseP{50%{filter:brightness(1.7) drop-shadow(0 0 10px var(--gold));transform:scale(1.04)}}
+.menu{display:flex;flex-direction:column;gap:12px;margin-top:26px;width:min(340px,86vw)}
+
+/* ===== generic panels ===== */
+.panel{background:linear-gradient(180deg,var(--panel),var(--panel2));border:2px solid var(--border);
+  border-radius:14px;padding:18px;box-shadow:inset 0 1px 0 rgba(255,255,255,.04),0 10px 30px rgba(0,0,0,.4)}
+.panel h2{font-size:24px;color:var(--gold);margin-bottom:4px}
+.muted{color:var(--chalk-dim)}
+.row{display:flex;gap:12px;flex-wrap:wrap}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.center{text-align:center}
+.topbar{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+  background:linear-gradient(180deg,rgba(10,20,16,.96),rgba(10,20,16,.78));backdrop-filter:blur(6px);
+  border-bottom:2px solid var(--border);padding:10px 16px}
+.topbar .brand{font-family:var(--font-disp);font-size:22px;color:var(--gold);letter-spacing:1px}
+.topbar .code-chip{font-family:var(--font-read);font-size:20px;background:var(--panel2);border:2px dashed var(--line);
+  padding:2px 12px;border-radius:8px;color:var(--green);cursor:pointer}
+.spacer{flex:1}
+.pill{font-family:var(--font-read);font-size:18px;background:var(--panel2);border:1px solid var(--border);padding:3px 12px;border-radius:20px}
+
+/* ===== lobby ===== */
+.mgr-list{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.mgr{display:flex;align-items:center;gap:12px;background:var(--panel2);border:1px solid var(--border);
+  border-radius:10px;padding:10px 14px}
+.mgr .avatar{width:38px;height:38px;border-radius:9px;display:grid;place-items:center;font-family:var(--font-disp);
+  font-size:20px;background:linear-gradient(135deg,var(--turf2),var(--turf));border:2px solid var(--line)}
+.mgr .name{font-size:17px;font-weight:600}
+.mgr .tag2{font-family:var(--font-read);font-size:15px;color:var(--chalk-dim)}
+.badge{font-family:var(--font-read);font-size:14px;padding:1px 8px;border-radius:10px;background:var(--turf);border:1px solid var(--line)}
+.badge.you{background:var(--gold);color:#2a2106;border-color:var(--gold-deep)}
+.badge.cpu{background:#3a2a4a;border-color:#5a3a6a;color:#d0b0e0}
+
+/* ===== draft ===== */
+.draft-grid{display:grid;grid-template-columns:1fr 320px;gap:14px;align-items:start}
+@media(max-width:860px){.draft-grid{grid-template-columns:1fr}}
+.clock-bar{display:flex;align-items:center;gap:14px;background:linear-gradient(180deg,var(--panel),var(--panel2));
+  border:2px solid var(--border);border-radius:12px;padding:12px 16px;margin-bottom:12px}
+.clock-bar.live{border-color:var(--gold);box-shadow:0 0 26px rgba(255,210,63,.18)}
+.clock-bar.mine{border-color:var(--green);box-shadow:0 0 30px rgba(74,222,128,.28);animation:mineGlow 1.2s infinite}
+@keyframes mineGlow{50%{box-shadow:0 0 44px rgba(74,222,128,.5)}}
+.clock{font-family:var(--font-disp);font-size:42px;line-height:1;min-width:78px;text-align:center}
+.clock.warn{color:var(--red);animation:tick 1s infinite}
+@keyframes tick{50%{transform:scale(1.12);filter:brightness(1.4)}}
+.onclock-name{font-family:var(--font-disp);font-size:26px;color:var(--gold)}
+.onclock-sub{font-family:var(--font-read);font-size:16px;color:var(--chalk-dim)}
+.pick-meta{font-family:var(--font-read);font-size:17px;color:var(--chalk-dim)}
+
+.pool-controls{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.pos-filter{display:flex;gap:6px;flex-wrap:wrap}
+.pos-btn{font-family:var(--font-ui);font-weight:700;font-size:12px;padding:6px 11px;border-radius:7px;border:2px solid var(--border);
+  background:var(--panel2);text-transform:uppercase;letter-spacing:1px}
+.pos-btn.active{background:var(--gold);color:#2a2106;border-color:var(--gold-deep)}
+.pool{display:flex;flex-direction:column;gap:6px;max-height:60vh;overflow-y:auto;padding-right:4px}
+.pool::-webkit-scrollbar{width:8px}.pool::-webkit-scrollbar-thumb{background:var(--line);border-radius:4px}
+.pcard{display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;gap:10px;
+  background:var(--panel2);border:1px solid var(--border);border-radius:9px;padding:8px 11px;transition:.12s}
+.pcard:hover{border-color:var(--gold);transform:translateX(2px)}
+.pos-tag{font-family:var(--font-ui);font-weight:700;font-size:12px;padding:3px 7px;border-radius:6px;min-width:40px;text-align:center;color:#0a140e}
+.pos-QB{background:var(--pos-qb)}.pos-RB{background:var(--pos-rb)}.pos-WR{background:var(--pos-wr)}
+.pos-TE{background:var(--pos-te)}.pos-K{background:var(--pos-k)}.pos-DEF{background:var(--pos-def)}
+.pcard .pname{font-weight:600;font-size:16px}
+.pos-inline{font-family:var(--font-ui);font-weight:700;font-size:12px;letter-spacing:.5px;margin-left:4px}
+.pcard .pteam{font-family:var(--font-read);font-size:14px;color:var(--chalk-dim)}
+.pcard .pproj{font-family:var(--font-disp);font-size:20px;color:var(--gold)}
+.pcard .ppts-l{font-family:var(--font-read);font-size:11px;color:var(--chalk-dim);text-align:center;line-height:1}
+
+.side-card{margin-bottom:12px}
+.side-card h3{font-size:18px;color:var(--gold);margin-bottom:8px}
+.slot-row{display:flex;justify-content:space-between;align-items:center;font-family:var(--font-read);font-size:17px;
+  padding:5px 8px;border-bottom:1px dashed var(--border)}
+.slot-row .slabel{color:var(--chalk-dim);min-width:46px}
+.slot-row .sfill{flex:1;text-align:right}
+.slot-row .empty{color:#456}
+
+.board-wrap{overflow-x:auto;margin-top:14px;border:2px solid var(--border);border-radius:12px}
+.board{border-collapse:collapse;width:100%;font-family:var(--font-read);font-size:14px}
+.board th{background:var(--panel);position:sticky;top:0;padding:7px 6px;border:1px solid var(--border);font-family:var(--font-ui);
+  font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--gold-bright)}
+.board td{border:1px solid var(--border);padding:5px 7px;min-width:96px;height:40px;vertical-align:top;line-height:1.1}
+.board td.rnd{background:var(--panel);color:var(--chalk-dim);font-weight:700;text-align:center;min-width:38px;position:sticky;left:0}
+.board td .bp{font-weight:600;color:var(--chalk)}
+.board td .bpos{font-size:11px}
+.board td.cur{background:rgba(255,210,63,.16);outline:2px solid var(--gold);outline-offset:-2px}
+
+/* ===== season tabs ===== */
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.tab{font-family:var(--font-ui);font-weight:700;font-size:13px;padding:9px 15px;border-radius:8px 8px 0 0;
+  border:2px solid var(--border);border-bottom:none;background:var(--panel2);text-transform:uppercase;letter-spacing:1px}
+.tab.active{background:var(--gold);color:#2a2106;border-color:var(--gold-deep)}
+.subscreen{display:none}.subscreen.active{display:block}
+table.std{width:100%;border-collapse:collapse;font-family:var(--font-read);font-size:17px}
+table.std th{text-align:left;padding:8px;border-bottom:2px solid var(--line);font-family:var(--font-ui);font-size:12px;
+  text-transform:uppercase;letter-spacing:1px;color:var(--gold-bright)}
+table.std td{padding:8px;border-bottom:1px solid var(--border)}
+table.std tr:hover td{background:var(--panel2)}
+.matchup{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center;background:var(--panel2);
+  border:1px solid var(--border);border-radius:11px;padding:14px;margin-bottom:10px}
+.matchup .mteam{font-weight:600;font-size:17px}
+.matchup .mscore{font-family:var(--font-disp);font-size:34px;color:var(--gold)}
+.matchup .vs{font-family:var(--font-pixel);font-size:13px;color:var(--chalk-dim)}
+.lineup-slot{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;background:var(--panel2);
+  border:1px solid var(--border);border-radius:9px;padding:9px 12px;margin-bottom:6px}
+
+/* ===== overlays / fx ===== */
+.modal{position:fixed;inset:0;z-index:8000;display:none;align-items:center;justify-content:center;padding:18px;
+  background:rgba(5,10,7,.78);backdrop-filter:blur(4px)}
+.modal.show{display:flex}
+.modal .box{max-width:480px;width:100%}
+.pick-fx{position:fixed;inset:0;z-index:8500;display:none;align-items:center;justify-content:center;pointer-events:none}
+.pick-fx.show{display:flex}
+.pick-fx .card{background:linear-gradient(180deg,var(--panel),var(--panel2));border:3px solid var(--gold);border-radius:18px;
+  padding:26px 40px;text-align:center;animation:pickPop .5s cubic-bezier(.2,1.3,.4,1) both;box-shadow:0 0 60px rgba(255,210,63,.4)}
+@keyframes pickPop{from{transform:scale(.6) rotate(-4deg);opacity:0}to{transform:scale(1) rotate(0);opacity:1}}
+.pick-fx .who{font-family:var(--font-read);font-size:20px;color:var(--chalk-dim)}
+.pick-fx .name{font-family:var(--font-disp);font-size:40px;color:var(--gold);margin:4px 0}
+.pick-fx .pos{font-family:var(--font-pixel);font-size:13px}
+.particle{position:fixed;width:8px;height:8px;border-radius:2px;z-index:8600;pointer-events:none}
+.banner-fx{position:fixed;inset:0;z-index:8400;display:none;align-items:center;justify-content:center;pointer-events:none;flex-direction:column;gap:8px}
+.banner-fx.show{display:flex}
+.banner-fx .big{font-family:var(--font-disp);font-size:clamp(40px,10vw,96px);letter-spacing:3px;
+  background:linear-gradient(180deg,#fff,var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 0 30px rgba(255,210,63,.6));animation:bannerIn .6s cubic-bezier(.2,1.3,.4,1) both}
+@keyframes bannerIn{from{transform:scale(.5);opacity:0}to{transform:scale(1);opacity:1}}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(120px);z-index:8700;
+  background:var(--panel);border:2px solid var(--gold);border-radius:10px;padding:12px 20px;font-family:var(--font-read);
+  font-size:18px;transition:.4s;box-shadow:0 8px 30px rgba(0,0,0,.5);max-width:90vw;text-align:center}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.hidden{display:none!important}
+.small{font-size:13px}
+.warnbox{background:rgba(230,57,70,.12);border:1px solid var(--red);border-radius:8px;padding:10px 14px;font-family:var(--font-read);font-size:16px}
+.okbox{background:rgba(74,222,128,.1);border:1px solid var(--green);border-radius:8px;padding:10px 14px;font-family:var(--font-read);font-size:16px}
+a{color:var(--gold)}
+
+/* ===== cinematic sequence overlay ===== */
+.cine{position:fixed;inset:0;z-index:8800;display:none;align-items:center;justify-content:center;flex-direction:column;
+  background:radial-gradient(ellipse at center,#0d2417,#05100a 80%);overflow:hidden;text-align:center}
+.cine.show{display:flex}
+.cine .beam{position:absolute;top:-40%;width:70px;height:180%;background:linear-gradient(180deg,rgba(255,210,63,0),rgba(255,210,63,.16),rgba(255,210,63,0));
+  filter:blur(9px);animation:beamSweep 3.2s linear infinite}
+@keyframes beamSweep{0%{transform:translateX(-380px) rotate(9deg)}100%{transform:translateX(380px) rotate(9deg)}}
+.cine-line{position:absolute;left:0;right:0;padding:0 18px;opacity:0;font-family:var(--font-disp);letter-spacing:3px}
+.cine-line.s{font-size:clamp(40px,11vw,108px);background:linear-gradient(180deg,#fff,var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 30px rgba(255,210,63,.55))}
+.cine-line.m{font-size:clamp(24px,6vw,46px);color:var(--chalk)}
+.cine-line.sm{font-family:var(--font-read);font-size:clamp(18px,3.4vw,26px);color:var(--chalk-dim);letter-spacing:2px}
+.cine-line.show{animation:cineIn .55s cubic-bezier(.2,1.3,.4,1) both}
+@keyframes cineIn{from{opacity:0;transform:scale(.72) translateY(20px);filter:blur(8px)}to{opacity:1;transform:none;filter:blur(0)}}
+.cine-line.out{animation:cineOut .38s ease both}
+@keyframes cineOut{to{opacity:0;transform:scale(1.12);filter:blur(6px)}}
+.trophy{font-size:clamp(70px,16vw,110px);animation:trophyBob 2s ease-in-out infinite;filter:drop-shadow(0 0 26px var(--gold))}
+@keyframes trophyBob{50%{transform:translateY(-12px) scale(1.05)}}
+.champ-name{font-family:var(--font-disp);font-size:clamp(34px,9vw,76px);background:linear-gradient(180deg,#fff,var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 30px rgba(255,210,63,.6));animation:cineIn .7s cubic-bezier(.2,1.3,.4,1) both}
+
+/* ===== title cinematics ===== */
+.logo{animation:logoReveal 1.1s cubic-bezier(.2,1,.3,1) both}
+@keyframes logoReveal{0%{opacity:0;transform:translateY(-44px) scale(.82);filter:blur(14px)}60%{filter:blur(0)}100%{opacity:1;transform:none}}
+.light-sweep{position:fixed;inset:0;z-index:1;pointer-events:none;background:linear-gradient(115deg,transparent 42%,rgba(255,255,255,.05) 50%,transparent 58%);
+  background-size:300% 300%;animation:lightMove 8s ease-in-out infinite}
+@keyframes lightMove{0%,100%{background-position:0% 0%}50%{background-position:100% 100%}}
+.spark{position:fixed;width:3px;height:3px;border-radius:50%;background:var(--gold-bright);z-index:1;pointer-events:none;mix-blend-mode:screen;box-shadow:0 0 7px var(--gold)}
+.football{position:fixed;font-size:34px;z-index:2;pointer-events:none;animation:fbArc 1.6s ease-out both;filter:drop-shadow(0 0 6px rgba(0,0,0,.5))}
+@keyframes fbArc{0%{left:-60px;top:82%;transform:rotate(0)}100%{left:108%;top:-12%;transform:rotate(720deg)}}
+.credit{position:fixed;bottom:12px;left:0;right:0;text-align:center;font-family:var(--font-read);font-size:15px;color:var(--chalk-dim);z-index:3;letter-spacing:1px}
+
+/* ===== stat-entry grid ===== */
+.stat-grid{display:flex;flex-direction:column;gap:6px;margin-top:10px;max-height:58vh;overflow-y:auto;padding-right:4px}
+.stat-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;background:var(--panel2);border:1px solid var(--border);border-radius:9px;padding:8px 11px}
+.stat-row .pinfo{min-width:150px}
+.stat-row .pinfo .pn{font-weight:600;font-size:15px}
+.stat-row .pinfo .pt{font-family:var(--font-read);font-size:14px;color:var(--chalk-dim)}
+.stat-fields{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.stat-fld{display:flex;flex-direction:column;align-items:center}
+.stat-fld label{font-size:9px;margin:0 0 2px;color:var(--chalk-dim)}
+.stat-fld input{width:52px;padding:5px 4px;text-align:center;font-family:var(--font-read);font-size:16px}
+.stat-pts{font-family:var(--font-disp);font-size:22px;color:var(--gold);min-width:50px;text-align:right}
+
+/* ===== lineup editor ===== */
+.lineup-slot.clickable{cursor:pointer}
+.lineup-slot.clickable:hover{border-color:var(--gold)}
+.bench-head{font-family:var(--font-ui);font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--chalk-dim);font-size:12px;margin:16px 0 6px}
+.chooser-item{display:flex;justify-content:space-between;align-items:center;padding:9px 12px;border:1px solid var(--border);border-radius:8px;margin-bottom:6px;cursor:pointer;background:var(--panel2);font-size:15px}
+.chooser-item:hover{border-color:var(--gold)}
+.po-badge{font-family:var(--font-read);font-size:14px;background:#3a2c12;border:1px solid var(--gold-deep);color:var(--gold);padding:1px 9px;border-radius:10px;display:inline-block}
+</style>
+</head>
+<body>
+<div class="field-lines"></div>
+<div class="light-sweep"></div>
+<div class="aurora"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div></div>
+
+<!-- ===================== TITLE ===================== -->
+<section id="screen-title" class="screen active">
+  <div class="title-card">
+    <div class="logo">GRIDIRON<br>GAUNTLET<span class="sub">UFL FANTASY LEAGUE</span></div>
+    <div class="divider"></div>
+    <div class="tag">Your league. Your friends. Your draft.</div>
+    <div class="menu">
+      <button class="btn gold" onclick="UI.goSetup('create')">＋ CREATE A LEAGUE</button>
+      <button class="btn" onclick="UI.goSetup('join')">⇢ JOIN A LEAGUE</button>
+      <button class="btn" onclick="UI.showMock()" style="border-color:var(--green)">🎮 SOLO TEST DRIVE</button>
+      <button class="btn ghost sm" id="resume-btn" style="display:none" onclick="UI.resume()">↺ RESUME LAST LEAGUE</button>
+      <button class="btn ghost sm" onclick="UI.showFirebaseHelp()">🌐 ONLINE SETUP</button>
+    </div>
+    <div class="start-prompt" style="margin-top:20px" id="mode-line">● LOCAL MODE — play on this device / two tabs</div>
+  </div>
+  <div class="credit">A league built by Dr. Akash Garg</div>
+</section>
+
+<!-- ===================== SETUP ===================== -->
+<section id="screen-setup" class="screen">
+  <div class="wrap" style="max-width:560px;padding-top:40px">
+    <button class="btn ghost sm" onclick="UI.show('screen-title')">← Back</button>
+    <div class="panel" style="margin-top:16px">
+      <h2 id="setup-title">Create a League</h2>
+      <p class="muted small" id="setup-sub">Set it up once. Share the code with your friends.</p>
+      <div style="margin-top:16px;display:flex;flex-direction:column;gap:14px">
+        <div id="create-fields">
+          <label>League name</label>
+          <input id="in-league-name" placeholder="The Sunday Showdown" maxlength="32">
+          <div class="grid2" style="margin-top:12px">
+            <div><label>Managers</label><select id="in-teamcount"></select></div>
+            <div><label>Seconds per pick</label><select id="in-pickseconds"></select></div>
+          </div>
+        </div>
+        <div id="join-fields" style="display:none">
+          <label>League code</label>
+          <input id="in-join-code" placeholder="ABCD" maxlength="6" style="text-transform:uppercase;font-family:var(--font-read);font-size:24px;letter-spacing:4px">
+        </div>
+        <div>
+          <label>Your manager name</label>
+          <input id="in-my-name" placeholder="Coach Akash" maxlength="20">
+        </div>
+        <button class="btn gold" id="setup-go">LET'S GO</button>
+        <div id="setup-msg"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== LOBBY ===================== -->
+<section id="screen-lobby" class="screen">
+  <div class="topbar">
+    <span class="brand">🏈 GRIDIRON</span>
+    <span class="code-chip" id="lobby-code" title="Tap to copy" onclick="UI.copyCode()"></span>
+    <span class="spacer"></span>
+    <button class="btn ghost sm" onclick="UI.leave()">Leave</button>
+  </div>
+  <div class="wrap" style="max-width:620px">
+    <div class="panel">
+      <h2 id="lobby-name">League</h2>
+      <p class="muted small" id="lobby-meta"></p>
+      <div class="mgr-list" id="lobby-mgrs"></div>
+      <div id="lobby-commish" style="margin-top:18px;display:none">
+        <div class="row">
+          <button class="btn ghost sm" onclick="UI.addCPU()">＋ Add CPU manager</button>
+          <button class="btn ghost sm" onclick="UI.fillCPUs()">Fill empty slots w/ CPU</button>
+        </div>
+        <button class="btn gold" style="width:100%;margin-top:14px" id="start-draft-btn" onclick="UI.startDraft()">🏈 START THE DRAFT</button>
+      </div>
+      <p class="muted small center" id="lobby-wait" style="margin-top:18px;display:none">Waiting for the commissioner to start the draft…</p>
+    </div>
+    <p class="muted small center" style="margin-top:14px">Share code <b id="share-code"></b> — friends open this same page and tap <b>Join</b>.<br>Testing solo? Open this page in a <b>second tab</b> and join with the code.</p>
+  </div>
+</section>
+
+<!-- ===================== DRAFT ===================== -->
+<section id="screen-draft" class="screen">
+  <div class="topbar">
+    <span class="brand">🏈 DRAFT</span>
+    <span class="pill" id="draft-round">Round 1</span>
+    <span class="spacer"></span>
+    <span class="pill" id="draft-me"></span>
+    <button class="btn ghost sm" id="autome-btn" onclick="UI.toggleAutoMe()">🤖 Auto-pick me: OFF</button>
+    <button class="btn ghost sm" onclick="UI.toggleBoard()">Board</button>
+  </div>
+  <div class="wrap">
+    <div class="clock-bar" id="clock-bar">
+      <div class="clock" id="clock">--</div>
+      <div>
+        <div class="onclock-name" id="onclock-name">—</div>
+        <div class="onclock-sub" id="onclock-sub">On the clock</div>
+      </div>
+      <span class="spacer"></span>
+      <div class="pick-meta center"><div id="pick-overall" class="onclock-name" style="font-size:20px">Pick 1</div><div class="onclock-sub" id="pick-detail">Round 1 · 1.01</div></div>
+    </div>
+
+    <div class="draft-grid">
+      <div>
+        <div class="pool-controls">
+          <input id="pool-search" placeholder="Search players…" oninput="UI.renderPool()" style="flex:1;min-width:160px">
+          <div class="pos-filter" id="pos-filter"></div>
+        </div>
+        <div class="pool" id="pool"></div>
+      </div>
+      <div>
+        <div class="panel side-card">
+          <h3 id="myroster-title">My Roster</h3>
+          <div id="my-roster"></div>
+        </div>
+        <div class="panel side-card">
+          <h3>Recent Picks</h3>
+          <div id="recent-picks" class="small muted">Draft hasn't started.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="board-wrap hidden" id="board-wrap"><table class="board" id="board"></table></div>
+  </div>
+</section>
+
+<!-- ===================== SEASON ===================== -->
+<section id="screen-season" class="screen">
+  <div class="topbar">
+    <span class="brand">🏈 <span id="season-league-name">LEAGUE</span></span>
+    <span class="pill" id="season-week">Week 1</span>
+    <span class="spacer"></span>
+    <span class="pill" id="season-me"></span>
+    <button class="btn ghost sm" onclick="UI.leave()">Menu</button>
+  </div>
+  <div class="wrap">
+    <div class="tabs" id="season-tabs"></div>
+    <div id="sub-myteam" class="subscreen active"></div>
+    <div id="sub-matchups" class="subscreen"></div>
+    <div id="sub-standings" class="subscreen"></div>
+    <div id="sub-players" class="subscreen"></div>
+    <div id="sub-commish" class="subscreen"></div>
+  </div>
+</section>
+
+<!-- fx layers -->
+<div class="cine" id="cine"></div>
+<div class="pick-fx" id="pick-fx"><div class="card"><div class="who" id="fx-who"></div><div class="name" id="fx-name"></div><div class="pos" id="fx-pos"></div></div></div>
+<div class="banner-fx" id="banner-fx"><div class="big" id="banner-big"></div><div class="onclock-sub" id="banner-sub"></div></div>
+<div class="modal" id="modal"><div class="box panel" id="modal-box"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* =====================================================================
+   GRIDIRON GAUNTLET — UFL Fantasy   (Phase 1: foundation + draft)
+   Single-file. Runs in LOCAL mode now; Firebase adapter activates
+   when FIREBASE_CONFIG below is filled in (Phase 3).
+   ===================================================================== */
+
+/* ---------- 0. Firebase config (leave blank for local mode) ---------- */
+const FIREBASE_CONFIG = null; // Phase 3: paste your firebaseConfig object here
+
+/* ---------- 1. Seeded RNG (stable player pool for everyone) ---------- */
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
+/* ---------- 2. UFL teams + sample player pool ---------- */
+const UFL_TEAMS=[
+  {abbr:'ARL',name:'Arlington Renegades',c:'#c8102e'},
+  {abbr:'BHM',name:'Birmingham Stallions',c:'#b58a2e'},
+  {abbr:'DC', name:'DC Defenders',c:'#b01e24'},
+  {abbr:'HOU',name:'Houston Roughnecks',c:'#00b4e3'},
+  {abbr:'MEM',name:'Memphis Showboats',c:'#d4002a'},
+  {abbr:'MICH',name:'Michigan Panthers',c:'#7a4fb0'},
+  {abbr:'SA', name:'San Antonio Brahmas',c:'#9aa0a6'},
+  {abbr:'STL',name:'St. Louis Battlehawks',c:'#3a78b5'}
+];
+const FIRST=['Jaylen','Marcus','Deion','Trey','Cole','Brandon','Tariq','Quinn','Andre','Eli','Dak','Reggie','Malik','Xavier','Cooper','Tank','Devon','Jordan','Caleb','Ronnie','Isaiah','Damar','Keon','Lamar','Bryce','Cam','Tyree','Hassan','Jamal','Drew','Garrett','Roman','Vince','Shaq','Nate','Dre','Kobe','Zay','Demarcus','Jaxon'];
+const LAST=['Walker','Brooks','Sanders','Hicks','Boykin','Ford','Mason','Pruitt','Childress','Galloway','Tatum','Ellison','Vaughn','Carrington','Dawkins','McCloud','Reese','Holloway','Strong','Mayfield','Carter','Greene','Bridges','Sutton','Pickett','Spivey','Houston','Dell','Flowers','Bishop','Wilkins','Stallworth','Means','Devine','Fontenot','Akers','Booker','Gainwell','Doss','Pierce'];
+const POS_PLAN=[['QB',2],['RB',4],['WR',5],['TE',2],['K',1]]; // per team, + 1 DEF
+const POS_BASE={QB:[210,340],RB:[120,290],WR:[110,270],TE:[70,170],K:[90,150],DEF:[80,180]};
+
+function buildPlayerPool(){
+  const rng=mulberry32(20260613); // fixed seed -> identical pool for all managers
+  const pool=[]; let id=1;
+  UFL_TEAMS.forEach(team=>{
+    POS_PLAN.forEach(([pos,n])=>{
+      for(let i=0;i<n;i++){
+        const fn=FIRST[Math.floor(rng()*FIRST.length)];
+        const ln=LAST[Math.floor(rng()*LAST.length)];
+        const [lo,hi]=POS_BASE[pos];
+        const proj=Math.round((lo+rng()*(hi-lo))*(i===0?1.05:1-i*0.06));
+        pool.push({id:id++,name:fn+' '+ln,pos,team:team.abbr,teamName:team.name,proj,depth:i+1});
+      }
+    });
+    // team defense
+    const [lo,hi]=POS_BASE.DEF;
+    pool.push({id:id++,name:team.name.split(' ').slice(-1)[0]+' D/ST',pos:'DEF',team:team.abbr,teamName:team.name,proj:Math.round(lo+rng()*(hi-lo)),depth:1});
+  });
+  // dedupe identical names lightly + sort by proj
+  pool.sort((a,b)=>b.proj-a.proj);
+  pool.forEach((p,i)=>p.rank=i+1);
+  return pool;
+}
+const PLAYER_POOL=buildPlayerPool();
+const POOL_BY_ID={}; PLAYER_POOL.forEach(p=>POOL_BY_ID[p.id]=p);
+
+/* ---------- 3. Roster config ---------- */
+const ROSTER_SLOTS=[
+  {key:'QB',label:'QB',accepts:['QB']},
+  {key:'RB1',label:'RB',accepts:['RB']},
+  {key:'RB2',label:'RB',accepts:['RB']},
+  {key:'WR1',label:'WR',accepts:['WR']},
+  {key:'WR2',label:'WR',accepts:['WR']},
+  {key:'TE',label:'TE',accepts:['TE']},
+  {key:'FLEX',label:'FLEX',accepts:['RB','WR','TE']},
+  {key:'K',label:'K',accepts:['K']},
+  {key:'DEF',label:'DEF',accepts:['DEF']}
+];
+const BENCH_SIZE=5;
+const ROSTER_TOTAL=ROSTER_SLOTS.length+BENCH_SIZE; // draft rounds
+const STARTER_POS_NEED={QB:1,RB:2,WR:2,TE:1,K:1,DEF:1}; // for CPU logic / FLEX handled separately
+
+/* ---------- 4. Store: pluggable sync layer (local + Firebase) ----------
+   Firebase Realtime Database drops empty arrays and can return arrays as
+   objects, so every read runs through normalizeLeague() to guarantee shape. */
+function toArr(v){ if(Array.isArray(v))return v; if(v&&typeof v==='object'){return Object.keys(v).sort((a,b)=>(+a)-(+b)).map(k=>v[k]);} return (v===undefined||v===null)?[]:[v]; }
+function normalizeLeague(l){
+  if(!l)return l;
+  l.managers=toArr(l.managers);
+  l.settings=l.settings||{};
+  l.draft=l.draft||{}; l.draft.order=toArr(l.draft.order); l.draft.picks=toArr(l.draft.picks);
+  l.season=l.season||{};
+  l.season.schedule=toArr(l.season.schedule).map(wk=>toArr(wk).map(toArr));
+  l.season.results=toArr(l.season.results).map(r=>r?toArr(r):r);
+  l.season.lineups=l.season.lineups||{};
+  l.season.stats=l.season.stats||{};
+  if(l.season.playoffs){ if(l.season.playoffs.games)l.season.playoffs.games=toArr(l.season.playoffs.games); if(l.season.playoffs.seeds)l.season.playoffs.seeds=toArr(l.season.playoffs.seeds); }
+  return l;
+}
+const Store=(function(){
+  let useFB=!!FIREBASE_CONFIG, db=null, curRef=null, bc=null;
+  const subs={};
+  function key(c){return 'ufl:league:'+c;}
+  function localRead(c){try{return normalizeLeague(JSON.parse(localStorage.getItem(key(c))||'null'));}catch(e){return null;}}
+  function localWrite(c,o){localStorage.setItem(key(c),JSON.stringify(o));if(bc)bc.postMessage({code:c});localNotify(c);}
+  function localNotify(c){const d=localRead(c);(subs[c]||[]).forEach(cb=>{try{cb(d);}catch(e){console.error(e);}});}
+  function initLocal(){
+    try{bc=new BroadcastChannel('ufl-sync');bc.onmessage=e=>{if(e.data&&e.data.code)localNotify(e.data.code);};}catch(e){}
+    window.addEventListener('storage',e=>{if(e.key&&e.key.indexOf('ufl:league:')===0)localNotify(e.key.split(':')[2]);});
+  }
+  function loadFB(){return new Promise((res,rej)=>{
+    if(window.firebase&&window.firebase.database)return res();
+    const a=document.createElement('script');a.src='https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js';
+    a.onload=()=>{const b=document.createElement('script');b.src='https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js';b.onload=res;b.onerror=rej;document.head.appendChild(b);};
+    a.onerror=rej;document.head.appendChild(a);
+  });}
+  function fbRef(c){return db.ref('leagues/'+c);}
+  return {
+    mode:'local',
+    init(){
+      if(!useFB){ initLocal(); this.mode='local'; return Promise.resolve('local'); }
+      const self=this;
+      return loadFB().then(()=>{ firebase.initializeApp(FIREBASE_CONFIG); db=firebase.database(); self.mode='firebase'; return 'firebase'; })
+        .catch(e=>{ console.warn('Firebase unavailable — falling back to local mode.',e); useFB=false; initLocal(); self.mode='local'; return 'local'; });
+    },
+    fetchOnce(c){ return this.mode==='firebase' ? fbRef(c).once('value').then(s=>normalizeLeague(s.val())) : Promise.resolve(localRead(c)); },
+    subscribe(c,cb){
+      if(this.mode==='firebase'){ if(curRef){try{curRef.off();}catch(e){}} curRef=fbRef(c); curRef.on('value',s=>cb(normalizeLeague(s.val()))); return; }
+      (subs[c]=subs[c]||[]).push(cb); cb(localRead(c));
+    },
+    mutate(c,fn){
+      if(this.mode==='firebase'){
+        return fbRef(c).transaction(cur=>{ const n=fn(cur?normalizeLeague(cur):cur); return (n===null||n===undefined)?undefined:n; })
+          .then(r=>(r&&r.snapshot)?normalizeLeague(r.snapshot.val()):null);
+      }
+      const cur=localRead(c); const next=fn(cur?JSON.parse(JSON.stringify(cur)):cur); if(next===null||next===undefined)return Promise.resolve(null); localWrite(c,next); return Promise.resolve(next);
+    },
+    save(c,o){ if(this.mode==='firebase')return fbRef(c).set(o).then(()=>o); localWrite(c,o); return Promise.resolve(o); }
+  };
+})();
+
+/* ---------- 5. App state ---------- */
+const App={
+  code:null, league:null, me:null, // me={id,name}
+  draftTimer:null, watchdog:null, _lastTurnId:null, _lastStatus:null, seenPicks:0,
+  _seenResults:0, _seenChampion:null, _finishing:false,
+  autoMe:false, _fastDraft:false, _autoSim:false,
+  posFilter:'ALL', activeTab:'myteam'
+};
+
+/* identity: per-tab (sessionStorage) so two tabs = two managers */
+function getMyId(){ let id=sessionStorage.getItem('ufl:myid'); if(!id){id='m'+Math.random().toString(36).slice(2,9);sessionStorage.setItem('ufl:myid',id);} return id; }
+function genCode(){const c='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<4;i++)s+=c[Math.floor(Math.random()*c.length)];return s;}
+
+/* ---------- 6. Audio (Web Audio, no assets) ---------- */
+const Sfx=(function(){
+  let ctx; function ac(){if(!ctx){try{ctx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}return ctx}
+  function beep(f,d,t,v){const c=ac();if(!c)return;const o=c.createOscillator(),g=c.createGain();o.type=t||'square';o.frequency.value=f;
+    o.connect(g);g.connect(c.destination);const n=c.currentTime;g.gain.setValueAtTime(0,n);g.gain.linearRampToValueAtTime(v||.18,n+.01);
+    g.gain.exponentialRampToValueAtTime(.0001,n+d);o.start(n);o.stop(n+d);}
+  return {
+    click(){beep(520,.08,'square',.12)},
+    pick(){beep(660,.1,'square',.16);setTimeout(()=>beep(880,.14,'square',.16),90)},
+    yourturn(){beep(523,.12,'triangle',.2);setTimeout(()=>beep(784,.18,'triangle',.2),130)},
+    horn(){[262,330,392,523].forEach((f,i)=>setTimeout(()=>beep(f,.5,'sawtooth',.14),i*120))},
+    tick(){beep(300,.05,'square',.1)},
+    warn(){beep(180,.2,'sawtooth',.16)}
+  };
+})();
+
+/* ---------- 7. FX ---------- */
+function burst(x,y,color,n){for(let i=0;i<(n||16);i++){const p=document.createElement('div');p.className='particle';p.style.background=color||'#ffd23f';
+  p.style.left=x+'px';p.style.top=y+'px';document.body.appendChild(p);const a=Math.random()*6.28,sp=3+Math.random()*7;let vx=Math.cos(a)*sp,vy=Math.sin(a)*sp,px=x,py=y,life=0;
+  (function f(){life++;vy+=.35;px+=vx;py+=vy;p.style.transform='translate('+(px-x)+'px,'+(py-y)+'px)';p.style.opacity=String(1-life/40);if(life<40)requestAnimationFrame(f);else p.remove();})();}}
+function toast(msg,ms){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),ms||2600);}
+function banner(big,sub,color,ms){const b=document.getElementById('banner-fx');document.getElementById('banner-big').textContent=big;
+  document.getElementById('banner-sub').textContent=sub||'';if(color)document.getElementById('banner-big').style.filter='drop-shadow(0 0 30px '+color+')';
+  b.classList.add('show');setTimeout(()=>b.classList.remove('show'),ms||2200);}
+
+/* =====================================================================
+   8. UI controller
+   ===================================================================== */
+const UI={
+  posFilter:'ALL', activeTab:'myteam', _setupMode:'create',
+  /* ---- navigation ---- */
+  show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');window.scrollTo(0,0);},
+  goSetup(mode){
+    Sfx.click();
+    document.getElementById('setup-title').textContent=mode==='create'?'Create a League':'Join a League';
+    document.getElementById('setup-sub').textContent=mode==='create'?'Set it up once. Share the code with your friends.':'Enter the code your commissioner gave you.';
+    document.getElementById('create-fields').style.display=mode==='create'?'block':'none';
+    document.getElementById('join-fields').style.display=mode==='join'?'block':'none';
+    document.getElementById('setup-msg').innerHTML='';
+    const last=localStorage.getItem('ufl:lastName'); if(last)document.getElementById('in-my-name').value=last;
+    UI._setupMode=mode; this.show('screen-setup');
+  },
+
+  /* ---- create / join ---- */
+  doSetup(){
+    const name=document.getElementById('in-my-name').value.trim();
+    if(!name){UI._msg('Enter your manager name.',true);return;}
+    localStorage.setItem('ufl:lastName',name);
+    App.me={id:getMyId(),name};
+    App.autoMe=false; App._fastDraft=false; App._autoSim=false; App._mockSeat=0;
+    if(UI._setupMode==='create') UI._create(name); else UI._join(name);
+  },
+  async _create(name){
+    const lname=document.getElementById('in-league-name').value.trim()||'Our UFL League';
+    const teamCount=+document.getElementById('in-teamcount').value;
+    const pickSeconds=+document.getElementById('in-pickseconds').value;
+    UI._msg('Creating league…',false);
+    let code,tries=0; do{ code=genCode(); tries++; }while(await Store.fetchOnce(code) && tries<6);
+    const league={
+      code,name:lname,commissioner:App.me.id,createdAt:Date.now(),
+      settings:{teamCount,pickSeconds,rounds:ROSTER_TOTAL,snake:true},
+      managers:[{id:App.me.id,name,cpu:false,joinedAt:Date.now()}],
+      status:'lobby',
+      draft:{order:[],picks:[],current:0,deadline:0,started:false},
+      season:{week:1,started:false,lineups:{},stats:{},results:[],schedule:[]}
+    };
+    await Store.save(code,league);
+    localStorage.setItem('ufl:lastCode',code);
+    UI._enter(code);
+  },
+  async _join(name){
+    const code=document.getElementById('in-join-code').value.trim().toUpperCase();
+    if(!code){UI._msg('Enter a league code.',true);return;}
+    UI._msg('Looking up league '+code+'…',false);
+    const lg=await Store.fetchOnce(code);
+    if(!lg){UI._msg('No league found with code '+code+'.',true);return;}
+    if(lg.status!=='lobby' && !lg.managers.some(m=>m.id===App.me.id)){UI._msg('That draft has already started — ask the commissioner to add you.',true);return;}
+    await Store.mutate(code,l=>{ if(!l.managers.some(m=>m.id===App.me.id)){ if(l.managers.length>=l.settings.teamCount){return l;} l.managers.push({id:App.me.id,name,cpu:false,joinedAt:Date.now()}); } return l; });
+    localStorage.setItem('ufl:lastCode',code);
+    UI._enter(code);
+  },
+  async resume(){const code=localStorage.getItem('ufl:lastCode');if(code && await Store.fetchOnce(code)){App.me={id:getMyId(),name:localStorage.getItem('ufl:lastName')||'Coach'};UI._enter(code);}},
+  _msg(t,err){document.getElementById('setup-msg').innerHTML='<div class="'+(err?'warnbox':'okbox')+'">'+t+'</div>';},
+
+  /* ---- subscribe + route to the right screen ---- */
+  _enter(code){
+    App.code=code;
+    Store.subscribe(code,lg=>UI.onLeague(lg));
+  },
+  onLeague(lg){
+    if(!lg)return;
+    const prevStatus=App._lastStatus;
+    App.league=lg;
+    const amCommish=lg.commissioner===App.me.id;
+    // ----- status transitions: shared cinematics for ALL connected clients -----
+    if(lg.status!==prevStatus){
+      App._lastStatus=lg.status;
+      if(lg.status==='lobby')UI.show('screen-lobby');
+      else if(lg.status==='drafting'){
+        UI.show('screen-draft');UI.buildPosFilter();App.seenPicks=lg.draft.picks.length;
+        if(prevStatus==='lobby')Cine.play([{cls:'sm',text:lg.managers.length+' MANAGERS &middot; '+lg.settings.rounds+' ROUNDS',hold:1300,sound:'horn'},{cls:'s',text:'THE DRAFT',hold:1500,spark:true},{cls:'sm',text:'IS LIVE',hold:1000}]);
+      }
+      else if(lg.status==='season'){
+        UI.show('screen-season');UI.buildTabs();App._seenResults=(lg.season.results||[]).filter(Boolean).length;App._seenChampion=lg.season.champion||null;UI._viewWeek=null;
+        if(prevStatus==='drafting')Cine.play([{cls:'sm',text:'THAT IS A WRAP',hold:1200,sound:'horn'},{cls:'s',text:'DRAFT COMPLETE',hold:1600,spark:true},{cls:'sm',text:'THE SEASON BEGINS',hold:1300}]);
+        if(App._autoSim)setTimeout(function(){UI.autoSimSeason();},4800); // full-auto demo: roll the season after the cinematic
+      }
+    }
+    // ----- pick reveal: fires on every client whenever a new pick lands -----
+    if(lg.status==='drafting'){
+      const np=lg.draft.picks.length;
+      if(np>App.seenPicks && np>0){const pk=lg.draft.picks[np-1];const pl=POOL_BY_ID[pk.playerId];const mgr=lg.managers.find(m=>m.id===pk.managerId);if(pl)UI.showPickFx(mgr,pl,pk.round);}
+      App.seenPicks=np;
+    }
+    // ----- season cinematics: champion crowning + weekly score reveal -----
+    if(lg.status==='season'){
+      if(lg.season.champion && App._seenChampion!==lg.season.champion){App._seenChampion=lg.season.champion;const cm=lg.managers.find(m=>m.id===lg.season.champion);UI.playChampion(cm?cm.name:'Champion');}
+      else{const rc=(lg.season.results||[]).filter(Boolean).length;if(rc>App._seenResults && !lg.season.champion){Cine.play([{cls:'sm',text:'WEEK '+rc+' IN THE BOOKS',hold:1200,sound:'horn'},{cls:'s',text:'SCORES ARE IN',hold:1500,spark:true}]);}App._seenResults=rc;}
+    }
+    // ----- render current screen -----
+    if(lg.status==='lobby')UI.renderLobby();
+    else if(lg.status==='drafting')UI.renderDraft();
+    else if(lg.status==='season')UI.renderSeason();
+    // commissioner owns the clock + autopick watchdog
+    if(amCommish && lg.status==='drafting' && !lg.draft.complete) UI.armWatchdog(); else UI.disarmWatchdog();
+  },
+
+  /* ---- LOBBY ---- */
+  renderLobby(){
+    const lg=App.league;
+    document.getElementById('lobby-code').textContent='CODE: '+lg.code;
+    document.getElementById('share-code').textContent=lg.code;
+    document.getElementById('lobby-name').textContent=lg.name;
+    document.getElementById('lobby-meta').textContent=lg.managers.length+' / '+lg.settings.teamCount+' managers · '+lg.settings.rounds+' rounds · '+lg.settings.pickSeconds+'s per pick';
+    const wrap=document.getElementById('lobby-mgrs');wrap.innerHTML='';
+    lg.managers.forEach(m=>{
+      const you=m.id===App.me.id, comm=m.id===lg.commissioner;
+      const d=document.createElement('div');d.className='mgr';
+      d.innerHTML='<div class="avatar">'+(m.name[0]||'?').toUpperCase()+'</div>'+
+        '<div style="flex:1"><div class="name">'+esc(m.name)+(comm?' <span class="tag2">(commish)</span>':'')+'</div></div>'+
+        (m.cpu?'<span class="badge cpu">CPU</span>':(you?'<span class="badge you">YOU</span>':'<span class="badge">ready</span>'));
+      wrap.appendChild(d);
+    });
+    const amCommish=lg.commissioner===App.me.id;
+    document.getElementById('lobby-commish').style.display=amCommish?'block':'none';
+    document.getElementById('lobby-wait').style.display=amCommish?'none':'block';
+    const enough=lg.managers.length>=2;
+    const btn=document.getElementById('start-draft-btn');btn.disabled=!enough;
+    btn.textContent=enough?'🏈 START THE DRAFT':'Need at least 2 managers';
+  },
+  addCPU(){Sfx.click();Store.mutate(App.code,l=>{ if(l.managers.length>=l.settings.teamCount)return l;
+    const names=['Coach Byte','The Algorithm','Bot Belichick','RoboGM','Silicon Sam','Auto-Pick Andy'];
+    const used=l.managers.map(m=>m.name);const nm=names.find(n=>!used.includes(n))||'CPU '+l.managers.length;
+    l.managers.push({id:'cpu'+Math.random().toString(36).slice(2,7),name:nm,cpu:true,joinedAt:Date.now()});return l;});},
+  fillCPUs(){Sfx.click();Store.mutate(App.code,l=>{let i=0;const names=['Coach Byte','The Algorithm','Bot Belichick','RoboGM','Silicon Sam','Auto-Pick Andy','Neural Nate','Deep Blue Dan'];
+    while(l.managers.length<l.settings.teamCount){const nm=names[i++]||'CPU '+l.managers.length;l.managers.push({id:'cpu'+Math.random().toString(36).slice(2,7),name:nm,cpu:true,joinedAt:Date.now()});}return l;});},
+
+  startDraft(){
+    Sfx.horn();
+    const wantSeat=App._mockSeat; // 1-based seat the human chose (demo mode), or 0/undefined = random
+    Store.mutate(App.code,l=>{
+      if(l.status!=='lobby')return l;
+      // randomize draft order
+      const ids=l.managers.map(m=>m.id);
+      for(let i=ids.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]];}
+      // demo mode: drop the human into their chosen slot, keep the rest shuffled
+      if(wantSeat&&wantSeat>=1&&wantSeat<=ids.length){
+        const meIx=ids.indexOf(App.me.id);
+        if(meIx>=0){ ids.splice(meIx,1); ids.splice(wantSeat-1,0,App.me.id); }
+      }
+      l.draft.order=ids; l.draft.picks=[]; l.draft.current=0; l.draft.started=true; l.draft.complete=false;
+      l.draft.deadline=Date.now()+l.settings.pickSeconds*1000;
+      l.status='drafting';
+      return l;
+    });
+  },
+
+  /* ---- DRAFT ENGINE ---- */
+  pickOrderManagerId(overall){ // snake order
+    const lg=App.league, n=lg.draft.order.length; if(!n)return null;
+    const round=Math.floor(overall/n); const idx=overall%n;
+    const seat=(round%2===0)?idx:(n-1-idx);
+    return lg.draft.order[seat];
+  },
+  isComplete(){const lg=App.league;return lg.draft.picks.length>=lg.draft.order.length*lg.settings.rounds;},
+  takenIds(){return new Set(App.league.draft.picks.map(p=>p.playerId));},
+  availablePlayers(){const taken=this.takenIds();return PLAYER_POOL.filter(p=>!taken.has(p.id));},
+
+  renderDraft(){
+    const lg=App.league;
+    if(this.isComplete()){ UI.finishDraft(); return; }
+    const overall=lg.draft.picks.length;
+    const onClockId=this.pickOrderManagerId(overall);
+    const onMgr=lg.managers.find(m=>m.id===onClockId);
+    const n=lg.draft.order.length, round=Math.floor(overall/n)+1, pickInRound=(overall%n)+1;
+    const mine=onClockId===App.me.id;
+
+    // header
+    document.getElementById('draft-round').textContent='Round '+round+' / '+lg.settings.rounds;
+    document.getElementById('draft-me').textContent='You: '+App.me.name;
+    var _ab=document.getElementById('autome-btn');if(_ab)_ab.textContent='🤖 Auto-pick me: '+(App.autoMe?'ON':'OFF');
+    document.getElementById('onclock-name').textContent=onMgr?onMgr.name:'—';
+    document.getElementById('onclock-sub').textContent=mine?'★ YOU ARE ON THE CLOCK ★':(onMgr&&onMgr.cpu?'CPU is thinking…':'On the clock');
+    document.getElementById('pick-overall').textContent='Pick '+(overall+1);
+    document.getElementById('pick-detail').textContent='Round '+round+' · '+round+'.'+String(pickInRound).padStart(2,'0');
+    const cb=document.getElementById('clock-bar');cb.classList.toggle('mine',mine);cb.classList.toggle('live',!mine);
+
+    // your-turn chime (only when turn changes to you)
+    if(onClockId!==App._lastTurnId){
+      App._lastTurnId=onClockId;
+      if(mine){Sfx.yourturn();banner('YOU\'RE UP','Make your pick','#4ade80',1500);}
+    }
+
+    UI.renderPool(); UI.renderMyRoster(); UI.renderRecent(); UI.renderBoard();
+    UI.tickClock();
+  },
+
+  renderPool(){
+    const lg=App.league; if(lg.status!=='drafting')return;
+    const overall=lg.draft.picks.length;
+    const mine=this.pickOrderManagerId(overall)===App.me.id;
+    const q=(document.getElementById('pool-search').value||'').toLowerCase();
+    let list=this.availablePlayers();
+    if(this.posFilter!=='ALL')list=list.filter(p=>p.pos===this.posFilter);
+    if(q)list=list.filter(p=>p.name.toLowerCase().includes(q)||p.teamName.toLowerCase().includes(q));
+    list=list.slice(0,80);
+    const el=document.getElementById('pool');el.innerHTML='';
+    list.forEach(p=>{
+      const d=document.createElement('div');d.className='pcard';
+      d.innerHTML='<span class="pos-tag pos-'+p.pos+'">'+p.pos+'</span>'+
+        '<div><div class="pname">'+esc(p.name)+'<span class="pos-inline" style="color:var(--pos-'+p.pos.toLowerCase()+')">'+p.pos+'</span></div><div class="pteam">'+p.team+' · #'+p.rank+' overall</div></div>'+
+        '<div class="center"><div class="pproj">'+p.proj+'</div><div class="ppts-l">PROJ PTS</div></div>'+
+        (mine?'<button class="btn gold sm">DRAFT</button>':'<span class="badge">—</span>');
+      if(mine)d.querySelector('button').onclick=()=>UI.draftPlayer(p.id);
+      el.appendChild(d);
+    });
+    if(!list.length)el.innerHTML='<p class="muted small" style="padding:14px">No players match.</p>';
+  },
+  setPos(pos){this.posFilter=pos;document.querySelectorAll('.pos-btn').forEach(b=>b.classList.toggle('active',b.dataset.pos===pos));this.renderPool();},
+  buildPosFilter(){const wrap=document.getElementById('pos-filter');wrap.innerHTML='';
+    ['ALL','QB','RB','WR','TE','K','DEF'].forEach(pos=>{const b=document.createElement('button');b.className='pos-btn'+(pos===this.posFilter?' active':'');
+      b.dataset.pos=pos;b.textContent=pos;b.onclick=()=>UI.setPos(pos);wrap.appendChild(b);});},
+
+  draftPlayer(playerId){
+    const lg=App.league, overall=lg.draft.picks.length;
+    if(this.pickOrderManagerId(overall)!==App.me.id){toast('Not your pick.');return;}
+    UI.commitPick(playerId,App.me.id,false);
+  },
+  // central pick commit, guarded against races (RTDB transaction on Firebase)
+  commitPick(playerId,managerId,auto){
+    Store.mutate(App.code,l=>{
+      const overall=l.draft.picks.length;
+      const expected=UI._orderManagerId(l,overall);
+      if(expected!==managerId)return l; // someone else already picked / not your turn
+      if(l.draft.picks.some(p=>p.playerId===playerId))return l; // taken
+      const n=l.draft.order.length, round=Math.floor(overall/n)+1, pir=(overall%n)+1;
+      l.draft.picks.push({overall:overall+1,round,pickInRound:pir,managerId,playerId,auto:!!auto,ts:Date.now()});
+      if(l.draft.picks.length>=n*l.settings.rounds){l.draft.complete=true;}
+      else{l.draft.deadline=Date.now()+l.settings.pickSeconds*1000;}
+      return l;
+    });
+    // pick reveal FX fires from onLeague() so every connected client sees it
+  },
+  _orderManagerId(l,overall){const n=l.draft.order.length;if(!n)return null;const r=Math.floor(overall/n),idx=overall%n;const seat=(r%2===0)?idx:(n-1-idx);return l.draft.order[seat];},
+
+  showPickFx(mgr,p,round){
+    if(!p)return;
+    Sfx.pick();
+    const r1=round===1;
+    document.getElementById('fx-who').innerHTML=(r1?'<span class="po-badge" style="margin-bottom:6px">★ 1ST ROUND PICK ★</span><br>':'')+'Round '+(round||1)+' &middot; '+(mgr?esc(mgr.name):'?')+' selects';
+    document.getElementById('fx-name').textContent=p.name;
+    const pos=document.getElementById('fx-pos');pos.textContent=p.pos+' · '+p.team+' · '+p.proj+' proj';
+    pos.className='pos pos-tag pos-'+p.pos;pos.style.display='inline-block';pos.style.marginTop='8px';
+    const fx=document.getElementById('pick-fx');fx.classList.add('show');
+    setTimeout(()=>burst(window.innerWidth/2,window.innerHeight/2,r1?'#ffd700':'#ffd23f',r1?40:26),120);
+    if(r1&&!App._fastDraft)Sfx.yourturn();
+    const dur=App._fastDraft?560:(r1?1900:1500);
+    setTimeout(()=>fx.classList.remove('show'),dur);
+  },
+
+  renderMyRoster(){
+    const lg=App.league;
+    const myPicks=lg.draft.picks.filter(p=>p.managerId===App.me.id).map(p=>POOL_BY_ID[p.playerId]);
+    UI._roster(document.getElementById('my-roster'),myPicks);
+    document.getElementById('myroster-title').textContent='My Roster ('+myPicks.length+'/'+lg.settings.rounds+')';
+  },
+  _roster(el,players){
+    // greedily fill starter slots, rest to bench
+    const used=new Set();const fill={};
+    ROSTER_SLOTS.forEach(slot=>{
+      const cand=players.find(p=>p&&!used.has(p.id)&&slot.accepts.includes(p.pos));
+      if(cand){fill[slot.key]=cand;used.add(cand.id);}
+    });
+    const bench=players.filter(p=>p&&!used.has(p.id));
+    let html='';
+    ROSTER_SLOTS.forEach(slot=>{const p=fill[slot.key];
+      html+='<div class="slot-row"><span class="slabel">'+slot.label+'</span><span class="sfill '+(p?'':'empty')+'">'+(p?esc(p.name)+'<span class="pos-inline" style="color:var(--pos-'+p.pos.toLowerCase()+')">'+p.pos+'</span> <span class="pteam">'+p.team+'</span>':'—')+'</span></div>';});
+    bench.forEach((p,i)=>{html+='<div class="slot-row"><span class="slabel">BN'+(i+1)+'</span><span class="sfill">'+esc(p.name)+'<span class="pos-inline" style="color:var(--pos-'+p.pos.toLowerCase()+')">'+p.pos+'</span> <span class="pteam">'+p.team+'</span></span></div>';});
+    el.innerHTML=html;
+  },
+  renderRecent(){
+    const lg=App.league;const recent=lg.draft.picks.slice(-6).reverse();
+    if(!recent.length){document.getElementById('recent-picks').innerHTML='Draft just started — no picks yet.';return;}
+    document.getElementById('recent-picks').innerHTML=recent.map(pk=>{const p=POOL_BY_ID[pk.playerId];const m=lg.managers.find(x=>x.id===pk.managerId);
+      return '<div class="slot-row"><span class="slabel">'+pk.round+'.'+String(pk.pickInRound).padStart(2,'0')+'</span><span class="sfill"><b>'+esc(p.name)+'</b> <span class="pos-tag pos-'+p.pos+'" style="font-size:10px;padding:1px 5px">'+p.pos+'</span> → '+esc(m?m.name:'?')+(pk.auto?' <span class="tag2">(auto)</span>':'')+'</span></div>';}).join('');
+  },
+  renderBoard(){
+    const lg=App.league,n=lg.draft.order.length;const cur=lg.draft.picks.length;
+    let html='<tr><th class="rnd">R</th>';lg.draft.order.forEach((mid,i)=>{const m=lg.managers.find(x=>x.id===mid);html+='<th>'+esc((m?m.name:'?').slice(0,10))+'</th>';});html+='</tr>';
+    for(let r=0;r<lg.settings.rounds;r++){html+='<tr><td class="rnd">'+(r+1)+'</td>';
+      for(let c=0;c<n;c++){const seat=(r%2===0)?c:(n-1-c);const overall=r*n+c;const pk=lg.draft.picks[overall];
+        const isCur=overall===cur;const mid=lg.draft.order[seat];
+        let cell='';if(pk){const p=POOL_BY_ID[pk.playerId];cell='<span class="bp">'+esc(p.name.split(' ')[1]||p.name)+'</span><br><span class="bpos pos-tag pos-'+p.pos+'" style="padding:0 4px">'+p.pos+'</span>';}
+        // column c corresponds to seat order along the snake row; we render in seat columns though:
+        html+='<td class="'+(isCur?'cur':'')+'">'+cell+'</td>';
+      }
+      html+='</tr>';
+    }
+    document.getElementById('board').innerHTML=html;
+  },
+  toggleBoard(){const b=document.getElementById('board-wrap');b.classList.toggle('hidden');if(!b.classList.contains('hidden'))b.scrollIntoView({behavior:'smooth'});},
+
+  /* ---- clock + watchdog (commissioner authority) ---- */
+  tickClock(){
+    const lg=App.league;if(!lg||lg.status!=='drafting'||lg.draft.complete)return;
+    const rem=Math.max(0,Math.ceil((lg.draft.deadline-Date.now())/1000));
+    const c=document.getElementById('clock');c.textContent=rem;c.classList.toggle('warn',rem<=10&&rem>0);
+  },
+  armWatchdog(){
+    if(App.watchdog)return;
+    App.watchdog=setInterval(()=>{
+      const lg=App.league;if(!lg||lg.status!=='drafting'||lg.draft.complete){UI.disarmWatchdog();return;}
+      UI.tickClock();
+      const overall=lg.draft.picks.length;
+      const onId=UI._orderManagerId(lg,overall);
+      const onMgr=lg.managers.find(m=>m.id===onId);
+      const elapsed=Date.now()-(lg.draft.deadline-lg.settings.pickSeconds*1000);
+      const expired=Date.now()>lg.draft.deadline;
+      const cpuDelay=App._fastDraft?550:2500, meDelay=App._fastDraft?550:1800;
+      // CPUs auto-pick shortly after going on clock; the human auto-picks only when Auto-pick is on
+      const cpuReady=onMgr&&onMgr.cpu&&elapsed>cpuDelay;
+      const autoMeReady=onMgr&&!onMgr.cpu&&App.autoMe&&elapsed>meDelay;
+      if(expired||cpuReady||autoMeReady){ UI.autoPick(onId); }
+    },350);
+  },
+  disarmWatchdog(){if(App.watchdog){clearInterval(App.watchdog);App.watchdog=null;}},
+  autoPick(managerId){
+    // best available that fills a need, else best overall
+    const lg=App.league;const myPicks=lg.draft.picks.filter(p=>p.managerId===managerId).map(p=>POOL_BY_ID[p.playerId]);
+    const have={QB:0,RB:0,WR:0,TE:0,K:0,DEF:0};myPicks.forEach(p=>{if(p)have[p.pos]++;});
+    const avail=UI.availablePlayers();
+    function need(pos){const req={QB:1,RB:2,WR:2,TE:1,K:1,DEF:1}[pos]||0;return have[pos]<req;}
+    let pick=avail.find(p=>need(p.pos)) || avail.find(p=>['RB','WR'].includes(p.pos)&&have[p.pos]<4) || avail[0];
+    if(pick)UI.commitPick(pick.id,managerId,true);
+  },
+
+  finishDraft(){
+    if(App._finishing)return; App._finishing=true; // avoid duplicate transitions while async settles
+    UI.disarmWatchdog();
+    Store.mutate(App.code,l=>{
+      if(l.status==='season')return l;
+      l.status='season';
+      // build default lineups (best starters) + round-robin schedule
+      l.season.lineups={};
+      l.managers.forEach(m=>{ l.season.lineups[m.id]=UI._autoLineup(l,m.id); });
+      l.season.schedule=UI._buildSchedule(l.managers.map(m=>m.id));
+      l.season.week=1;l.season.started=true;l.season.results=[];l.season.stats={};
+      return l;
+    }).then(()=>{App._finishing=false;});
+    // "DRAFT COMPLETE" cinematic fires from onLeague() on the status change
+  },
+  _autoLineup(l,mid){
+    const players=l.draft.picks.filter(p=>p.managerId===mid).map(p=>POOL_BY_ID[p.playerId]).filter(Boolean);
+    const used=new Set();const lineup={};
+    ROSTER_SLOTS.forEach(slot=>{const c=players.slice().sort((a,b)=>b.proj-a.proj).find(p=>!used.has(p.id)&&slot.accepts.includes(p.pos));if(c){lineup[slot.key]=c.id;used.add(c.id);}});
+    return lineup;
+  },
+  _buildSchedule(ids){
+    // simple circle-method round robin; pad with BYE if odd
+    let teams=ids.slice();const bye='BYE';if(teams.length%2)teams.push(bye);
+    const n=teams.length,rounds=Math.max(1,n-1),half=n/2,sched=[];
+    let arr=teams.slice();
+    for(let r=0;r<rounds;r++){const wk=[];for(let i=0;i<half;i++){const a=arr[i],b=arr[n-1-i];if(a!==bye&&b!==bye)wk.push([a,b]);}sched.push(wk);
+      arr=[arr[0]].concat([arr[n-1]]).concat(arr.slice(1,n-1));}
+    return sched;
+  },
+
+  /* ---- SEASON (Phase 2 lives here; functional skeleton now) ---- */
+  buildTabs(){
+    const lg=App.league;const amCommish=lg.commissioner===App.me.id;
+    const tabs=[['myteam','My Team'],['matchups','Matchups'],['standings','Standings'],['players','Players']];
+    if(amCommish)tabs.push(['commish','Commish']);
+    const wrap=document.getElementById('season-tabs');wrap.innerHTML='';
+    tabs.forEach(([k,lbl])=>{const b=document.createElement('button');b.className='tab'+(k===this.activeTab?' active':'');b.textContent=lbl;b.onclick=()=>UI.setTab(k);wrap.appendChild(b);});
+  },
+  setTab(k){this.activeTab=k;UI._commishBuilt=false;this.buildTabs();
+    document.querySelectorAll('.subscreen').forEach(s=>s.classList.remove('active'));document.getElementById('sub-'+k).classList.add('active');this.renderSeason();},
+  renderSeason(){
+    const lg=App.league;
+    document.getElementById('season-league-name').textContent=lg.name.toUpperCase();
+    var wkLabel=lg.season.done?'Season Over':((lg.season.playoffs&&lg.season.playoffs.active)?'Playoffs':('Week '+lg.season.week));
+    document.getElementById('season-week').textContent=wkLabel;
+    document.getElementById('season-me').textContent='You: '+App.me.name;
+    if(this.activeTab==='myteam')this.renderMyTeam();
+    else if(this.activeTab==='standings')this.renderStandings();
+    else if(this.activeTab==='matchups')this.renderMatchups();
+    else if(this.activeTab==='players')this.renderPlayersTab();
+    else if(this.activeTab==='commish'){ if(!UI._commishBuilt){this.renderCommish();UI._commishBuilt=true;} }
+  },
+  renderMyTeam(){
+    const lg=App.league;const mid=App.me.id;
+    const owned=lg.draft.picks.filter(p=>p.managerId===mid).map(p=>POOL_BY_ID[p.playerId]).filter(Boolean);
+    const lu=lg.season.lineups[mid]||{};
+    const starterIds=Object.keys(lu).map(k=>lu[k]);
+    const bench=owned.filter(p=>starterIds.indexOf(p.id)<0);
+    let proj=0;ROSTER_SLOTS.forEach(s=>{const pid=lu[s.key];if(pid&&POOL_BY_ID[pid])proj+=POOL_BY_ID[pid].proj/17;});
+    let html='<div class="panel"><h2>My Team</h2><p class="muted small">Tap a starter slot to swap a player in or out. Projected week total: <b style="color:var(--gold)">'+(Math.round(proj*10)/10)+'</b></p>';
+    ROSTER_SLOTS.forEach(slot=>{const pid=lu[slot.key];const p=pid?POOL_BY_ID[pid]:null;
+      html+='<div class="lineup-slot clickable" onclick="UI.openSwap(\''+slot.key+'\')"><span class="pos-tag pos-'+(p?p.pos:'DEF')+'">'+slot.label+'</span><span>'+(p?esc(p.name)+' <span class="muted">'+p.team+'</span>':'<span class="muted">+ tap to add '+slot.label+'</span>')+'</span><span class="pproj">'+(p?p.proj:'—')+'</span></div>';});
+    html+='<div class="bench-head">Bench</div>';
+    if(!bench.length)html+='<p class="muted small">No bench players.</p>';
+    bench.forEach(p=>{html+='<div class="lineup-slot"><span class="pos-tag pos-'+p.pos+'">'+p.pos+'</span><span>'+esc(p.name)+' <span class="muted">'+p.team+'</span></span><span class="pproj">'+p.proj+'</span></div>';});
+    html+='</div>';document.getElementById('sub-myteam').innerHTML=html;
+  },
+  renderStandings(){
+    const lg=App.league;const recs={};lg.managers.forEach(m=>recs[m.id]={name:m.name,w:0,l:0,t:0,pf:0,pa:0});
+    (lg.season.results||[]).forEach((res,wi)=>{ if(wi>=lg.season.schedule.length)return; (res||[]).forEach(g=>{const A=recs[g.a],B=recs[g.b];if(!A||!B)return;A.pf+=g.as;A.pa+=g.bs;B.pf+=g.bs;B.pa+=g.as;
+      if(g.as>g.bs){A.w++;B.l++;}else if(g.bs>g.as){B.w++;A.l++;}else{A.t++;B.t++;}});});
+    const rows=Object.values(recs).sort((a,b)=>(b.w-a.w)||(b.pf-a.pf));
+    const playoffCut=rows.length>=4?4:(rows.length>=2?2:0);
+    let html='<div class="panel"><h2>Standings</h2><p class="muted small">Top '+playoffCut+' make the playoffs.</p><table class="std"><tr><th>#</th><th>Team</th><th>W-L-T</th><th>PF</th><th>PA</th></tr>';
+    rows.forEach((r,i)=>{const clinch=i<playoffCut?' <span class="po-badge" style="font-size:11px">PLAYOFF</span>':'';html+='<tr><td>'+(i+1)+'</td><td>'+esc(r.name)+clinch+'</td><td>'+r.w+'-'+r.l+'-'+r.t+'</td><td>'+r.pf.toFixed(1)+'</td><td>'+r.pa.toFixed(1)+'</td></tr>';});
+    html+='</table></div>';document.getElementById('sub-standings').innerHTML=html;
+  },
+  renderMatchups(){
+    const lg=App.league;const curWk=lg.season.week;
+    const totalWk=Math.max(curWk,(lg.season.results||[]).length);
+    let vw=UI._viewWeek?Math.min(Math.max(1,UI._viewWeek),totalWk):curWk;
+    const res=lg.season.results[vw-1];
+    const isPlayoffWeek=vw>lg.season.schedule.length;
+    const games=res?res.map(r=>({a:r.a,b:r.b,label:r.label})):(vw===curWk?UI.weekGames(lg):[]);
+    const title=(lg.season.done&&vw===totalWk)?'Final Results':((isPlayoffWeek?'Playoffs · ':'')+'Week '+vw);
+    let html='<div class="panel"><h2>'+title+'</h2>';
+    // week stepper — flip through any week and see its scores
+    html+='<div class="row" style="align-items:center;justify-content:center;gap:14px;margin-bottom:12px">'+
+      '<button class="btn ghost sm" '+(vw<=1?'disabled':'')+' onclick="UI.viewWeek('+(vw-1)+')">◀ Prev</button>'+
+      '<span class="pill">Week '+vw+' of '+totalWk+(res?'':' · live')+'</span>'+
+      '<button class="btn ghost sm" '+(vw>=totalWk?'disabled':'')+' onclick="UI.viewWeek('+(vw+1)+')">Next ▶</button></div>';
+    if(lg.season.done&&lg.season.champion){const cm=lg.managers.find(m=>m.id===lg.season.champion);
+      html+='<div class="okbox" style="margin-bottom:10px">🏆 Champion: <b>'+esc(cm?cm.name:'')+'</b> <button class="btn gold sm" style="margin-left:8px" onclick="UI.replayChampion()">Replay crowning</button></div>';}
+    if(lg.mock && !lg.season.done && lg.commissioner===App.me.id){
+      html+='<div class="row" style="margin-bottom:12px"><button class="btn gold sm" onclick="UI.simWeek()">🎲 Sim &amp; score week '+curWk+' → next</button>'+
+        '<button class="btn ghost sm" onclick="UI.autoSimSeason()">⏩ Auto-sim to champion</button></div>';}
+    if(!games.length)html+='<p class="muted">No matchups.</p>';
+    games.forEach(g=>{const A=lg.managers.find(m=>m.id===g.a),B=lg.managers.find(m=>m.id===g.b);
+      const r=res?res.find(x=>x.a===g.a&&x.b===g.b):null;const aw=r&&r.as>r.bs,bw=r&&r.bs>r.as;
+      html+='<div class="matchup">'+(g.label?'<div class="po-badge" style="grid-column:1/-1;justify-self:center;margin-bottom:6px">'+esc(g.label)+'</div>':'')+
+        '<div class="mteam center" style="'+(bw?'opacity:.5':'')+'"><div>'+esc(A?A.name:'?')+(aw?' 👑':'')+'</div><div class="mscore">'+(r?r.as.toFixed(1):'–')+'</div></div>'+
+        '<div class="vs">VS</div>'+
+        '<div class="mteam center" style="'+(aw?'opacity:.5':'')+'"><div>'+esc(B?B.name:'?')+(bw?' 👑':'')+'</div><div class="mscore">'+(r?r.bs.toFixed(1):'–')+'</div></div></div>';});
+    if(!res&&!lg.season.done)html+='<p class="muted small">Scores appear once you enter (or sim) this week\'s stats and score the week.</p>';
+    html+='</div>';document.getElementById('sub-matchups').innerHTML=html;
+  },
+  viewWeek(w){UI._viewWeek=w;UI.renderMatchups();},
+  renderPlayersTab(){
+    let html='<div class="panel"><h2>Player Pool</h2><p class="muted small">All drafted/undrafted players. Phase 2 adds add/drop & waivers.</p><table class="std"><tr><th>#</th><th>Player</th><th>Pos</th><th>Team</th><th>Proj</th><th>Owner</th></tr>';
+    const owner={};App.league.draft.picks.forEach(pk=>{const m=App.league.managers.find(x=>x.id===pk.managerId);owner[pk.playerId]=m?m.name:'?';});
+    PLAYER_POOL.slice(0,60).forEach(p=>{html+='<tr><td>'+p.rank+'</td><td>'+esc(p.name)+'</td><td><span class="pos-tag pos-'+p.pos+'">'+p.pos+'</span></td><td>'+p.team+'</td><td>'+p.proj+'</td><td>'+(owner[p.id]?esc(owner[p.id]):'<span class="muted">FA</span>')+'</td></tr>';});
+    html+='</table></div>';document.getElementById('sub-players').innerHTML=html;
+  },
+  renderCommish(){
+    const lg=App.league;
+    if(lg.season.done){document.getElementById('sub-commish').innerHTML='<div class="panel"><h2>Season Complete</h2><div class="okbox">The champion has been crowned. Start fresh whenever you like.</div><button class="btn ghost sm" style="margin-top:12px" onclick="UI.resetToLobby()">Reset league to lobby</button></div>';return;}
+    const wk=lg.season.week;const games=UI.weekGames(lg);const stats=(lg.season.stats&&lg.season.stats[wk])||{};
+    const started=[];const seen={};
+    games.forEach(g=>{[g.a,g.b].forEach(mid=>{const lineup=lg.season.lineups[mid]||{};ROSTER_SLOTS.forEach(slot=>{const pid=lineup[slot.key];if(pid&&!seen[pid]){seen[pid]=true;started.push({pid:pid,mid:mid});}});});});
+    const posOrder={QB:0,RB:1,WR:2,TE:3,K:4,DEF:5};
+    started.sort((a,b)=>posOrder[POOL_BY_ID[a.pid].pos]-posOrder[POOL_BY_ID[b.pid].pos]);
+    let html='<div class="panel"><h2>Commish · '+((lg.season.playoffs&&lg.season.playoffs.active)?'Playoffs':'Week '+wk)+'</h2>'+
+      '<p class="muted small">Enter each started player\'s real UFL stats — fantasy points compute live. Then score the week to lock results and advance.</p>'+
+      '<div class="row" style="margin:10px 0"><button class="btn gold sm" onclick="UI.scoreWeek()">✓ SCORE WEEK</button>'+
+      '<button class="btn ghost sm" onclick="UI.simulateStats()">🎲 Auto-fill demo stats</button>'+
+      '<button class="btn ghost sm" onclick="UI.simWeek()">⏭ Sim &amp; score week</button>'+
+      '<button class="btn ghost sm" onclick="UI.autoSimSeason()">⏩ Auto-sim to champion</button>'+
+      '<button class="btn ghost sm" onclick="UI.clearWeekStats()">Clear</button>'+
+      '<button class="btn ghost sm" onclick="UI.resetToLobby()">Reset league</button></div>'+
+      '<div class="stat-grid" id="stat-grid">';
+    started.forEach(it=>{const p=POOL_BY_ID[it.pid];const s=stats[it.pid]||{};const mgr=lg.managers.find(m=>m.id===it.mid);
+      const fields=(STAT_FIELDS[p.pos]||[]).map(f=>'<div class="stat-fld"><label>'+f[1]+'</label><input type="number" inputmode="numeric" data-pid="'+it.pid+'" data-key="'+f[0]+'" value="'+(s[f[0]]!=null?s[f[0]]:'')+'" oninput="UI.onStatInput(this)"></div>').join('');
+      html+='<div class="stat-row"><div class="pinfo"><div class="pn"><span class="pos-tag pos-'+p.pos+'" style="font-size:10px;padding:1px 5px">'+p.pos+'</span> '+esc(p.name)+'</div><div class="pt">'+p.team+' · '+esc(mgr?mgr.name:'')+'</div></div><div class="stat-fields">'+fields+'<div class="stat-pts" id="pts-'+it.pid+'">'+computePoints(p.pos,s).toFixed(1)+'</div></div></div>';});
+    if(!started.length)html+='<p class="muted">No started players found — make sure managers have lineups set.</p>';
+    html+='</div></div>';document.getElementById('sub-commish').innerHTML=html;
+  },
+  // temporary: simulate a week so standings/matchups come alive before Phase 2
+  demoScore(){
+    Store.mutate(App.code,l=>{
+      const wk=l.season.week;const idx=(wk-1)%Math.max(1,l.season.schedule.length);const games=l.season.schedule[idx]||[];
+      const rng=mulberry32(99000+wk);
+      const res=games.map(g=>{
+        const score=mid=>{const lu=l.season.lineups[mid]||{};let s=0;ROSTER_SLOTS.forEach(sl=>{const pid=lu[sl.key];if(pid){const p=POOL_BY_ID[pid];if(p)s+=p.proj/17*(0.6+rng()*0.9);}});return Math.round(s*10)/10;};
+        return {a:g[0],b:g[1],as:score(g[0]),bs:score(g[1])};
+      });
+      l.season.results[wk-1]=res; l.season.week=wk+1;
+      return l;
+    });
+    banner('WEEK SCORED','Standings updated','#4ade80',1600);
+  },
+  resetToLobby(){UI.confirm('Reset the whole league back to the lobby? Draft results will be cleared.',()=>{
+    Store.mutate(App.code,l=>{l.status='lobby';l.draft={order:[],picks:[],current:0,deadline:0,started:false,complete:false};
+      l.season={week:1,started:false,lineups:{},stats:{},results:[],schedule:[]};return l;});});},
+
+  /* ---- misc ---- */
+  copyCode(){const c=App.code;if(navigator.clipboard)navigator.clipboard.writeText(c);toast('Copied code '+c);},
+  leave(){UI.disarmWatchdog();App._lastStatus=null;App._lastTurnId=null;App.autoMe=false;App._fastDraft=false;App._autoSim=false;UI.show('screen-title');UI.refreshTitle();},
+  refreshTitle(){const last=localStorage.getItem('ufl:lastCode');document.getElementById('resume-btn').style.display=last?'block':'none';
+    document.getElementById('mode-line').textContent=Store.mode==='firebase'?'● ONLINE MODE — synced live via Firebase':'● LOCAL MODE — this device / two tabs · tap “Online setup”';
+    setTimeout(()=>UI.startTitleFx(),120);},
+  showFirebaseHelp(){const m=document.getElementById('modal'),box=document.getElementById('modal-box');
+    box.innerHTML='<h2 style="font-size:20px;color:var(--gold)">🌐 Enable online play</h2>'+
+      '<p class="small" style="font-family:var(--font-read);font-size:17px;margin:8px 0 6px">Right now you\'re in <b>'+(Store.mode==='firebase'?'ONLINE':'LOCAL')+'</b> mode. '+(Store.mode==='firebase'?'You\'re all set — friends on other devices share your leagues live.':'Local mode works on this device (and two tabs). To let friends join from their own phones, connect a free Firebase database — about 10 minutes, one time.')+'</p>'+
+      '<ol style="font-family:var(--font-read);font-size:17px;line-height:1.5;margin:6px 0 6px 18px">'+
+      '<li>Open <b>console.firebase.google.com</b> and create a free project.</li>'+
+      '<li>Build → <b>Realtime Database</b> → Create (Start in test mode).</li>'+
+      '<li>Project settings → add a <b>Web app</b> → copy the <b>firebaseConfig</b>.</li>'+
+      '<li>Paste it into <b>FIREBASE_CONFIG</b> near the top of index.html.</li>'+
+      '<li>Re-upload to GitHub. Done — everyone\'s in the same leagues live.</li></ol>'+
+      '<p class="small" style="font-family:var(--font-read);font-size:16px;color:var(--chalk-dim)">Full step-by-step: see <b>SETUP-FIREBASE.md</b> in your project folder.</p>'+
+      '<button class="btn gold sm" style="margin-top:8px" onclick="document.getElementById(\'modal\').classList.remove(\'show\')">Got it</button>';
+    m.classList.add('show');},
+  confirm(msg,onYes){const m=document.getElementById('modal'),box=document.getElementById('modal-box');
+    box.innerHTML='<h2 style="font-size:20px;color:var(--gold)">Confirm</h2><p style="margin:10px 0 16px;font-family:var(--font-read);font-size:18px">'+esc(msg)+'</p><div class="row"><button class="btn gold sm" id="cyes">Yes</button><button class="btn ghost sm" id="cno">Cancel</button></div>';
+    m.classList.add('show');document.getElementById('cyes').onclick=()=>{m.classList.remove('show');onYes();};document.getElementById('cno').onclick=()=>m.classList.remove('show');}
+};
+
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+
+/* ===================== Phase 2: scoring, playoffs, cinematics ===================== */
+const STAT_FIELDS={
+  QB:[['passYd','PASS YD'],['passTD','PASS TD'],['int','INT'],['rushYd','RUSH YD'],['rushTD','RUSH TD']],
+  RB:[['rushYd','RUSH YD'],['rushTD','RUSH TD'],['rec','REC'],['recYd','REC YD'],['recTD','REC TD']],
+  WR:[['rec','REC'],['recYd','REC YD'],['recTD','REC TD'],['rushYd','RUSH YD'],['rushTD','RUSH TD']],
+  TE:[['rec','REC'],['recYd','REC YD'],['recTD','REC TD']],
+  K:[['fg','FG'],['fgLong','FG 50+'],['xp','XP']],
+  DEF:[['pa','PTS ALLOW'],['sack','SACK'],['int','INT'],['fumRec','FUM REC'],['td','TD'],['safety','SAFETY']]
+};
+function defPaPoints(pa){pa=+pa||0;if(pa===0)return 10;if(pa<=6)return 7;if(pa<=13)return 4;if(pa<=20)return 1;if(pa<=27)return 0;if(pa<=34)return -1;return -4;}
+function computePoints(pos,s){s=s||{};var p=0;
+  if(pos==='QB')p=(+s.passYd||0)*0.04+(+s.passTD||0)*4-(+s.int||0)*2+(+s.rushYd||0)*0.1+(+s.rushTD||0)*6;
+  else if(pos==='RB'||pos==='WR'||pos==='TE')p=(+s.rushYd||0)*0.1+(+s.rushTD||0)*6+(+s.rec||0)*0.5+(+s.recYd||0)*0.1+(+s.recTD||0)*6;
+  else if(pos==='K')p=(+s.fg||0)*3+(+s.fgLong||0)*1+(+s.xp||0)*1;
+  else if(pos==='DEF')p=(+s.sack||0)*1+(+s.int||0)*2+(+s.fumRec||0)*2+(+s.td||0)*6+(+s.safety||0)*2+(s.pa!=null?defPaPoints(s.pa):0);
+  return Math.round(p*10)/10;
+}
+
+/* cinematic sequence engine */
+const Cine={
+  play:function(steps,done){var e=document.getElementById('cine');e.innerHTML='<div class="beam"></div>';e.classList.add('show');var i=0;
+    function next(){ if(i>=steps.length){setTimeout(function(){e.classList.remove('show');if(done)done();},220);return;}
+      var st=steps[i++];var d=document.createElement('div');d.className='cine-line '+(st.cls||'m');d.innerHTML=st.text;e.appendChild(d);
+      requestAnimationFrame(function(){d.classList.add('show');}); if(st.spark)setTimeout(function(){burst(window.innerWidth/2,window.innerHeight/2,'#ffd23f',24);},250); if(st.sound&&Sfx[st.sound])Sfx[st.sound]();
+      setTimeout(function(){d.classList.remove('show');d.classList.add('out');setTimeout(function(){d.remove();},360);next();},st.hold||1300);
+    } next();
+  },
+  hide:function(){document.getElementById('cine').classList.remove('show');}
+};
+function confetti(){var cols=['#ffd23f','#4ade80','#56b4e6','#e63946','#a06cd5'];for(var i=0;i<26;i++){var p=document.createElement('div');p.className='particle';p.style.background=cols[i%cols.length];var x=Math.random()*window.innerWidth;p.style.left=x+'px';p.style.top='-12px';document.body.appendChild(p);var vy=2+Math.random()*4,vx=(Math.random()-.5)*5,py=-12,px=x,life=0,rot=Math.random()*360;(function f(){life++;py+=vy;px+=vx;p.style.transform='translate('+(px-x)+'px,'+(py+12)+'px) rotate('+(rot+life*9)+'deg)';p.style.opacity=String(1-life/100);if(life<100&&py<window.innerHeight+20)requestAnimationFrame(f);else p.remove();})();}}
+
+/* ---- season engine attached to UI ---- */
+UI.weekGames=function(l){var wk=l.season.week,rw=l.season.schedule.length;if(wk<=rw){var a=l.season.schedule[wk-1]||[];return a.map(function(p){return {a:p[0],b:p[1]};});}if(l.season.playoffs&&l.season.playoffs.active)return l.season.playoffs.games;return [];};
+UI.lineupScore=function(l,mid,stats){var lu=l.season.lineups[mid]||{};var total=0;ROSTER_SLOTS.forEach(function(slot){var pid=lu[slot.key];if(pid){var pl=POOL_BY_ID[pid];if(!pl)return;total+=stats[pid]?computePoints(pl.pos,stats[pid]):0;}});return {total:Math.round(total*10)/10};};
+UI.standingsOrder=function(l){var recs={};l.managers.forEach(function(m){recs[m.id]={id:m.id,w:0,pf:0};});(l.season.results||[]).forEach(function(res,wi){if(wi>=l.season.schedule.length)return;(res||[]).forEach(function(g){var A=recs[g.a],B=recs[g.b];if(!A||!B)return;A.pf+=g.as;B.pf+=g.bs;if(g.as>g.bs)A.w++;else if(g.bs>g.as)B.w++;});});return Object.keys(recs).map(function(k){return recs[k];}).sort(function(a,b){return (b.w-a.w)||(b.pf-a.pf);}).map(function(r){return r.id;});};
+UI.buildPlayoffBracket=function(l){var o=UI.standingsOrder(l);if(o.length>=4){var s=o.slice(0,4);return {round:'semis',seeds:s,games:[{a:s[0],b:s[3],label:'Semifinal · 1 vs 4',playoff:true},{a:s[1],b:s[2],label:'Semifinal · 2 vs 3',playoff:true}]};}if(o.length>=2){var s2=o.slice(0,2);return {round:'final',seeds:s2,games:[{a:s2[0],b:s2[1],label:'Championship',playoff:true}]};}return null;};
+UI.advanceWeek=function(l){var rw=l.season.schedule.length;
+  if(l.season.week<rw){l.season.week++;return;}
+  if(l.season.week===rw){var pb=UI.buildPlayoffBracket(l);if(!pb){l.season.done=true;return;}l.season.playoffs={active:true,round:pb.round,games:pb.games,seeds:pb.seeds};l.season.week++;return;}
+  var po=l.season.playoffs;if(!po||!po.active){l.season.done=true;return;}
+  var last=l.season.results[l.season.week-1]||[];
+  if(po.round==='semis'){var w=last.map(function(g){return g.as>=g.bs?g.a:g.b;});po.round='final';po.games=[{a:w[0],b:w[1],label:'Championship',playoff:true}];l.season.week++;return;}
+  if(po.round==='final'){var g=last[0];if(g)l.season.champion=(g.as>=g.bs?g.a:g.b);l.season.done=true;}
+};
+UI.scoreWeek=function(){
+  var localStats=App.league.season.stats||{};
+  Store.mutate(App.code,function(l){
+    l.season.stats=localStats;var wk=l.season.week;var stats=localStats[wk]||{};var games=UI.weekGames(l);
+    var res=games.map(function(g){var A=UI.lineupScore(l,g.a,stats),B=UI.lineupScore(l,g.b,stats);return {a:g.a,b:g.b,as:A.total,bs:B.total,label:g.label||null,playoff:!!g.playoff};});
+    l.season.results[wk-1]=res;UI.advanceWeek(l);return l;
+  }).then(function(){ UI._commishBuilt=false; UI._viewWeek=(App.league.season.results||[]).filter(Boolean).length||App.league.season.week; UI.setTab('matchups'); });
+  // week-scored + champion cinematics fire from onLeague() for all clients
+};
+UI.simulateStats=function(silent){
+  var l=App.league;var wk=l.season.week;l.season.stats=l.season.stats||{};l.season.stats[wk]=l.season.stats[wk]||{};
+  var games=UI.weekGames(l);var seen={};var r=mulberry32(7000+wk);
+  games.forEach(function(g){[g.a,g.b].forEach(function(mid){var lu=l.season.lineups[mid]||{};ROSTER_SLOTS.forEach(function(slot){var pid=lu[slot.key];if(!pid||seen[pid])return;seen[pid]=true;var pos=POOL_BY_ID[pid].pos;var s={};
+    if(pos==='QB'){s.passYd=Math.round(180+r()*200);s.passTD=Math.round(r()*4);s.int=Math.round(r()*2);s.rushYd=Math.round(r()*40);s.rushTD=r()<0.15?1:0;}
+    else if(pos==='RB'){s.rushYd=Math.round(30+r()*120);s.rushTD=Math.round(r()*2);s.rec=Math.round(r()*5);s.recYd=Math.round(r()*45);s.recTD=r()<0.12?1:0;}
+    else if(pos==='WR'){s.rec=Math.round(2+r()*8);s.recYd=Math.round(20+r()*110);s.recTD=Math.round(r()*1.5);}
+    else if(pos==='TE'){s.rec=Math.round(1+r()*6);s.recYd=Math.round(10+r()*70);s.recTD=r()<0.2?1:0;}
+    else if(pos==='K'){s.fg=Math.round(r()*4);s.fgLong=r()<0.3?1:0;s.xp=Math.round(r()*4);}
+    else if(pos==='DEF'){s.pa=Math.round(r()*35);s.sack=Math.round(r()*5);s.int=Math.round(r()*2);s.fumRec=Math.round(r()*2);s.td=r()<0.12?1:0;s.safety=r()<0.06?1:0;}
+    l.season.stats[wk][pid]=s;});});});
+  var snap=l.season.stats;Store.mutate(App.code,function(ll){ll.season.stats=snap;return ll;});
+  if(!silent){UI._commishBuilt=false;UI.renderCommish();UI._commishBuilt=true;toast('Demo stats filled — review and Score Week');}
+};
+UI.clearWeekStats=function(){var l=App.league;var wk=l.season.week;l.season.stats=l.season.stats||{};l.season.stats[wk]={};var snap=l.season.stats;Store.mutate(App.code,function(ll){ll.season.stats=snap;return ll;});UI._commishBuilt=false;UI.renderCommish();UI._commishBuilt=true;};
+UI.onStatInput=function(inp){
+  var pid=+inp.dataset.pid,key=inp.dataset.key,val=inp.value===''?null:+inp.value;var l=App.league;var wk=l.season.week;
+  l.season.stats=l.season.stats||{};l.season.stats[wk]=l.season.stats[wk]||{};l.season.stats[wk][pid]=l.season.stats[wk][pid]||{};
+  if(val===null)delete l.season.stats[wk][pid][key];else l.season.stats[wk][pid][key]=val;
+  var p=POOL_BY_ID[pid];var pe=document.getElementById('pts-'+pid);if(pe)pe.textContent=computePoints(p.pos,l.season.stats[wk][pid]).toFixed(1);
+  clearTimeout(UI._statSave);var snap=l.season.stats;UI._statSave=setTimeout(function(){Store.mutate(App.code,function(ll){ll.season.stats=snap;return ll;});},700);
+};
+UI.openSwap=function(slotKey){
+  var l=App.league,mid=App.me.id;var slot=ROSTER_SLOTS.find(function(s){return s.key===slotKey;});
+  var owned=l.draft.picks.filter(function(p){return p.managerId===mid;}).map(function(p){return POOL_BY_ID[p.playerId];}).filter(Boolean);
+  var lu=l.season.lineups[mid]||{};var elig=owned.filter(function(p){return slot.accepts.indexOf(p.pos)>=0;});var cur=lu[slotKey];
+  var box=document.getElementById('modal-box');var html='<h2 style="font-size:20px;color:var(--gold)">'+slot.label+' slot</h2><div style="max-height:50vh;overflow:auto;margin:12px 0">';
+  elig.sort(function(a,b){return b.proj-a.proj;}).forEach(function(p){var inL=Object.keys(lu).filter(function(k){return lu[k]===p.id;})[0];
+    html+='<div class="chooser-item" onclick="UI.doSwap(\''+slotKey+'\','+p.id+')"><span><span class="pos-tag pos-'+p.pos+'" style="font-size:10px;padding:1px 5px">'+p.pos+'</span> '+esc(p.name)+' <span class="muted">'+p.team+'</span>'+(p.id===cur?' ✓':(inL?' <span class="muted">(starting '+inL+')</span>':''))+'</span><span class="pproj">'+p.proj+'</span></div>';});
+  if(cur)html+='<div class="chooser-item" onclick="UI.doSwap(\''+slotKey+'\',0)"><span class="muted">— Bench this player —</span></div>';
+  if(!elig.length)html+='<p class="muted">No eligible players on your roster for this slot.</p>';
+  html+='</div><button class="btn ghost sm" onclick="document.getElementById(\'modal\').classList.remove(\'show\')">Cancel</button>';
+  box.innerHTML=html;document.getElementById('modal').classList.add('show');
+};
+UI.doSwap=function(slotKey,pid){
+  Store.mutate(App.code,function(l){var mid=App.me.id;l.season.lineups[mid]=l.season.lineups[mid]||{};var lu=l.season.lineups[mid];
+    if(!pid){delete lu[slotKey];return l;}
+    Object.keys(lu).forEach(function(k){if(lu[k]===pid)delete lu[k];});lu[slotKey]=pid;return l;});
+  document.getElementById('modal').classList.remove('show');Sfx.click();
+};
+UI.playChampion=function(name){
+  var e=document.getElementById('cine');e.innerHTML='<div class="beam"></div>';e.classList.add('show');
+  e.insertAdjacentHTML('beforeend','<div class="trophy">🏆</div><div class="po-badge" style="margin:10px 0">LEAGUE CHAMPION</div><div class="champ-name">'+esc(name)+'</div><div class="cine-line sm show" style="position:relative;margin-top:12px">Gridiron Gauntlet · Season Champion</div><button class="btn gold" style="margin-top:24px;position:relative" onclick="Cine.hide()">CONTINUE</button>');
+  Sfx.horn();var t=0,iv=setInterval(function(){confetti();t++;if(t>9)clearInterval(iv);},320);
+};
+UI.replayChampion=function(){var l=App.league;var m=l.managers.find(function(x){return x.id===l.season.champion;});if(m)UI.playChampion(m.name);};
+UI.startTitleFx=function(){
+  if(UI._titleFx)return;UI._titleFx=true;
+  var fb=document.createElement('div');fb.className='football';fb.textContent='🏈';document.body.appendChild(fb);setTimeout(function(){fb.remove();},1700);
+  UI._sparkIv=setInterval(function(){var t=document.getElementById('screen-title');if(!t||!t.classList.contains('active')){clearInterval(UI._sparkIv);UI._titleFx=false;return;}
+    var s=document.createElement('div');s.className='spark';s.style.left=(Math.random()*100)+'vw';s.style.top=(Math.random()*70+8)+'vh';document.body.appendChild(s);
+    if(s.animate)s.animate([{opacity:0,transform:'scale(0)'},{opacity:1,transform:'scale(1.7)'},{opacity:0,transform:'scale(0)'}],{duration:1400});
+    setTimeout(function(){s.remove();},1450);},430);
+};
+
+/* ---- Solo Test Drive (mock draft vs CPUs + optional full-auto season) ---- */
+UI._mockTeams=8; UI._mockClock=20; UI._mockSeat=0; // seat 0 = random
+UI.showMock=function(){
+  var box=document.getElementById('modal-box');
+  var teams=[4,6,8,10], clocks=[['Fast',12],['Normal',30]];
+  var th=teams.map(function(t){return '<button class="pos-btn'+(UI._mockTeams===t?' active':'')+'" onclick="UI.pickMock(\'t\','+t+')">'+t+'</button>';}).join('');
+  var ch=clocks.map(function(c){return '<button class="pos-btn'+(UI._mockClock===c[1]?' active':'')+'" onclick="UI.pickMock(\'c\','+c[1]+')">'+c[0]+'</button>';}).join('');
+  var seatBtns='<button class="pos-btn'+(UI._mockSeat===0?' active':'')+'" onclick="UI.pickMock(\'s\',0)">Random</button>';
+  for(var i=1;i<=UI._mockTeams;i++){seatBtns+='<button class="pos-btn'+(UI._mockSeat===i?' active':'')+'" onclick="UI.pickMock(\'s\','+i+')">'+i+'</button>';}
+  box.innerHTML='<h2 style="font-size:22px;color:var(--gold)">🎮 Solo Test Drive</h2>'+
+    '<p class="small" style="font-family:var(--font-read);font-size:17px;margin:6px 0 4px">Play a full mock against CPU managers — no friends or setup needed. Perfect for seeing every cinematic.</p>'+
+    '<label style="margin-top:10px">Managers (you + CPUs)</label><div class="pos-filter" id="mock-teams">'+th+'</div>'+
+    '<label style="margin-top:12px">Your draft slot</label><div class="pos-filter" id="mock-seat">'+seatBtns+'</div>'+
+    '<label style="margin-top:12px">Pick clock</label><div class="pos-filter" id="mock-clock">'+ch+'</div>'+
+    '<div style="display:flex;flex-direction:column;gap:10px;margin-top:18px">'+
+    '<button class="btn gold" onclick="UI.startMock(false)">🏈 MOCK DRAFT — I\'ll pick</button>'+
+    '<button class="btn" onclick="UI.startMock(true)">🍿 FULL AUTO DEMO — just watch</button>'+
+    '<button class="btn ghost sm" onclick="document.getElementById(\'modal\').classList.remove(\'show\')">Cancel</button></div>';
+  document.getElementById('modal').classList.add('show');
+};
+UI.pickMock=function(which,val){ if(which==='t'){UI._mockTeams=val; if(UI._mockSeat>val)UI._mockSeat=0;} else if(which==='s'){UI._mockSeat=val;} else {UI._mockClock=val;} UI.showMock(); };
+UI.startMock=async function(fullAuto){
+  document.getElementById('modal').classList.remove('show');
+  App.me={id:getMyId(),name:'You'}; localStorage.setItem('ufl:lastName','You');
+  App.autoMe=fullAuto; App._fastDraft=fullAuto; App._autoSim=fullAuto; App._mockSeat=UI._mockSeat||0;
+  App._lastStatus=null; App.seenPicks=0; App._seenResults=0; App._seenChampion=null; App._finishing=false;
+  var teamCount=UI._mockTeams||8, pickSeconds=UI._mockClock||20;
+  var code,tries=0; do{code=genCode();tries++;}while(await Store.fetchOnce(code)&&tries<6);
+  var league={code:code,name:'Mock Test Drive',commissioner:App.me.id,createdAt:Date.now(),mock:true,
+    settings:{teamCount:teamCount,pickSeconds:pickSeconds,rounds:ROSTER_TOTAL,snake:true},
+    managers:[{id:App.me.id,name:'You',cpu:false,joinedAt:Date.now()}],status:'lobby',
+    draft:{order:[],picks:[],current:0,deadline:0,started:false},
+    season:{week:1,started:false,lineups:{},stats:{},results:[],schedule:[]}};
+  await Store.save(code,league); localStorage.setItem('ufl:lastCode',code);
+  UI._enter(code);
+  UI.fillCPUs();
+  setTimeout(function(){ UI.startDraft(); }, 250); // let the lobby fill flash, then kickoff
+};
+UI.toggleAutoMe=function(){ App.autoMe=!App.autoMe; var b=document.getElementById('autome-btn'); if(b)b.textContent='🤖 Auto-pick me: '+(App.autoMe?'ON':'OFF'); toast(App.autoMe?'Auto-pick ON — sit back and watch':'Auto-pick OFF — you are drafting'); };
+UI.simWeek=function(){ UI.simulateStats(true); UI.scoreWeek(); };
+UI.autoSimSeason=function(){
+  var l=App.league; if(!l||l.status!=='season'||l.season.done)return;
+  UI.simulateStats(true); UI.scoreWeek();
+  setTimeout(function(){ if(App.league&&App.league.status==='season'&&!App.league.season.done) UI.autoSimSeason(); }, 3400);
+};
+
+/* ---------- boot ---------- */
+(async function boot(){
+  await Store.init();
+  // populate selects
+  const tc=document.getElementById('in-teamcount');for(let i=4;i<=12;i++){const o=document.createElement('option');o.value=i;o.textContent=i+' managers';if(i===8)o.selected=true;tc.appendChild(o);}
+  const ps=document.getElementById('in-pickseconds');[30,45,60,90,120].forEach(s=>{const o=document.createElement('option');o.value=s;o.textContent=s+' seconds';if(s===60)o.selected=true;ps.appendChild(o);});
+  document.getElementById('setup-go').onclick=()=>UI.doSetup();
+  UI.refreshTitle();
+  // title -> tap anywhere to wake audio
+  document.addEventListener('click',()=>{try{Sfx.click();}catch(e){}},{once:true});
+})();
+</script>
+</body>
+</html>
